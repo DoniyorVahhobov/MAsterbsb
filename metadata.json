@@ -1,0 +1,6 @@
+{
+  "name": "SmartBSB Kabinet",
+  "description": "O'qituvchilar uchun BSB, CHSB, Diagnostika, Sifat tahlili, Yillik hisobot va Natijalar jadvalini avtomatik hisoblovchi va PDF/Excel formatida tayyorlovchi bepul onlayn kabinet.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

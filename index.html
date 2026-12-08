@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BSBMASTER — BSB, CHSB va Diagnostika tizimi</title>
+    <meta
+      name="description"
+      content="O'qituvchilar uchun BSB, CHSB, Diagnostika, Sifat tahlili, Yillik hisobot va Natijalar jadvalini avtomatik hisoblovchi va PDF/Excel tayyorlovchi bepul tizim."
+    />
+    <meta property="og:title" content="BSBMASTER — BSB, CHSB va Diagnostika tizimi" />
+    <meta
+      property="og:description"
+      content="O'qituvchilar uchun BSB, CHSB, Diagnostika, Sifat tahlili, Yillik hisobot va Natijalar jadvalini avtomatik hisoblovchi bepul kabinet."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      try {
+        var t = localStorage.getItem('smartbsb_theme') || 'light';
+        var h = new Date().getHours();
+        var d =
+          t === 'dark' ||
+          (t === 'auto' &&
+            (window.matchMedia('(prefers-color-scheme: dark)').matches || h >= 19 || h < 7));
+        if (d) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="bg-[#f5f4fd] text-[#16123a] dark:bg-[#0f0d22] dark:text-[#ecebff] antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
