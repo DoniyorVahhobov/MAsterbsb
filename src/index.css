@@ -32,3 +32,10 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(138, 135, 166, 0.55);
 }
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
+

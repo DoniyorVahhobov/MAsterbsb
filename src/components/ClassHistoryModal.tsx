@@ -9,6 +9,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { useI18n } from '../i18n';
 import type { ClassHistoryEntry, ClassRecord } from '../types';
 import {
   buildClassDataForHistoryEntry,
@@ -37,6 +38,7 @@ export const ClassHistoryModal: React.FC<ClassHistoryModalProps> = ({
   onDeleteEntry,
   onToast,
 }) => {
+  const { lang, tr, tQuarter } = useI18n();
   const [filter, setFilter] = useState<'all' | 'bsb' | 'chsb'>('all');
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -45,7 +47,7 @@ export const ClassHistoryModal: React.FC<ClassHistoryModalProps> = ({
   const list = (record.data.history || []).filter(
     (h) => filter === 'all' || h.mode === filter
   );
-  const className = getClassName(record.data);
+  const className = getClassName(record.data, lang);
 
   const runDirectExport = async (
     entry: ClassHistoryEntry,
@@ -60,9 +62,13 @@ export const ClassHistoryModal: React.FC<ClassHistoryModalProps> = ({
       } else {
         await exportBsbOrChsbExcel(snap, entry.mode, 'jadval');
       }
-      onToast('Fayl yuklab olindi');
+      onToast(tr('Fayl yuklab olindi', 'Файл скачан'));
     } catch (err) {
-      onToast(err instanceof Error ? err.message : "Faylni yaratib bo'lmadi");
+      onToast(
+        err instanceof Error
+          ? err.message
+          : tr("Faylni yaratib bo'lmadi", 'Не удалось создать файл')
+      );
     } finally {
       setBusyId(null);
     }
@@ -82,17 +88,20 @@ export const ClassHistoryModal: React.FC<ClassHistoryModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-extrabold text-[#16123a] dark:text-[#ecebff]">
-                {className} — BSB va CHSB tarixi
+                {className} — {tr('BSB va CHSB tarixi', 'История BSB и CHSB')}
               </h3>
               <p className="text-xs text-[#8a87a6] dark:text-[#9d9abb]">
-                Saqlangan barcha nazorat ishlari shu yerda ko‘rinadi
+                {tr(
+                  'Saqlangan barcha nazorat ishlari shu yerda ko‘rinadi',
+                  'Все сохранённые работы отображаются здесь'
+                )}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Yopish"
+            aria-label={tr('Yopish', 'Закрыть')}
             className="rounded-lg p-1.5 text-[#8a87a6] hover:bg-[#f3f2fb] hover:text-[#16123a] dark:hover:bg-[#221e40]"
           >
             <X className="h-4 w-4" />
@@ -102,7 +111,7 @@ export const ClassHistoryModal: React.FC<ClassHistoryModalProps> = ({
         <div className="flex items-center justify-between gap-3 border-b border-[#ecebf3] px-5 py-3 dark:border-[#2b2750]">
           <div className="inline-flex rounded-xl bg-[#f5f4fd] p-1 dark:bg-[#221e40]">
             {[
-              { id: 'all', label: 'Barchasi' },
+              { id: 'all', label: tr('Barchasi', 'Все') },
               { id: 'bsb', label: 'BSB' },
               { id: 'chsb', label: 'CHSB' },
             ].map((tab) => (
@@ -121,7 +130,7 @@ export const ClassHistoryModal: React.FC<ClassHistoryModalProps> = ({
             ))}
           </div>
           <span className="tabular-nums text-xs font-bold text-[#8a87a6]">
-            {list.length} ta yozuv
+            {list.length} {tr('ta yozuv', 'зап.')}
           </span>
         </div>
 
@@ -129,10 +138,16 @@ export const ClassHistoryModal: React.FC<ClassHistoryModalProps> = ({
           {list.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#ecebf3] py-12 text-center dark:border-[#2b2750]">
               <p className="text-sm font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                Hozircha saqlangan BSB yoki CHSB tarixi yo‘q
+                {tr(
+                  'Hozircha saqlangan BSB yoki CHSB tarixi yo‘q',
+                  'Сохранённой истории BSB или CHSB пока нет'
+                )}
               </p>
               <p className="mt-1 text-xs text-[#8a87a6] dark:text-[#9d9abb]">
-                BSB yoki CHSB bo‘limida ballarni kiritib, «Tarixga saqlash» yoki PDF/Excel yuklab oling.
+                {tr(
+                  'BSB yoki CHSB bo‘limida ballarni kiritib, «Tarixga saqlash» yoki PDF/Excel yuklab oling.',
+                  'Введите баллы в разделе BSB/CHSB и нажмите «Сохранить в историю» или скачайте PDF/Excel.'
+                )}
               </p>
             </div>
           ) : (
@@ -160,13 +175,18 @@ export const ClassHistoryModal: React.FC<ClassHistoryModalProps> = ({
                       {entry.title}
                     </div>
                     <div className="mt-0.5 text-xs font-medium text-[#5d5a78] dark:text-[#bbb8d6]">
-                      {[entry.quarter, entry.date, `${entry.studentCount} o‘quvchi`]
+                      {[
+                        entry.quarter ? tQuarter(entry.quarter) : '',
+                        entry.date,
+                        `${entry.studentCount} ${tr('o‘quvchi', 'уч.')}`,
+                      ]
                         .filter(Boolean)
                         .join(' · ')}
                     </div>
                     <div className="mt-1 tabular-nums text-xs font-bold text-[#4f46e5] dark:text-[#8079ff]">
-                      O‘rtacha: {entry.avgPercent}% · Sifat: {entry.sifatPercent}% · O‘zlashtirish:{' '}
-                      {entry.ozlPercent}%
+                      {tr('O‘rtacha', 'Средний')}: {entry.avgPercent}% ·{' '}
+                      {tr('Sifat', 'Качество')}: {entry.sifatPercent}% ·{' '}
+                      {tr('O‘zlashtirish', 'Успев.')}: {entry.ozlPercent}%
                     </div>
                   </div>
                 </div>
@@ -178,7 +198,7 @@ export const ClassHistoryModal: React.FC<ClassHistoryModalProps> = ({
                     className="inline-flex items-center gap-1.5 rounded-lg bg-[#4f46e5] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#4338ca]"
                   >
                     <FolderOpen className="h-3.5 w-3.5" />
-                    Ochish
+                    {tr('Ochish', 'Открыть')}
                   </button>
                   <button
                     type="button"
@@ -201,7 +221,7 @@ export const ClassHistoryModal: React.FC<ClassHistoryModalProps> = ({
                   <button
                     type="button"
                     onClick={() => onDeleteEntry(record.id, entry.id)}
-                    title="Tarixdan o‘chirish"
+                    title={tr('Tarixdan o‘chirish', 'Удалить из истории')}
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#ecebf3] bg-white text-rose-600 hover:bg-rose-50 dark:border-[#2b2750] dark:bg-[#18152f] dark:text-rose-400"
                   >
                     <Trash2 className="h-3.5 w-3.5" />

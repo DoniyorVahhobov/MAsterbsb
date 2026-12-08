@@ -23,6 +23,10 @@
     />
     <script>
       try {
+        var lang = localStorage.getItem('smartbsb_lang');
+        if (lang === 'ru' || lang === 'uz') {
+          document.documentElement.lang = lang;
+        }
         var t = localStorage.getItem('smartbsb_theme') || 'light';
         var h = new Date().getHours();
         var d =
@@ -32,6 +36,11 @@
         if (d) document.documentElement.classList.add('dark');
       } catch (e) {}
     </script>
+    <!-- Yandex Advertising Network (RSYA / YAN) -->
+    <script>
+      window.yaContextCb = window.yaContextCb || [];
+    </script>
+    <script src="https://yandex.ru/ads/system/context.js" async></script>
   </head>
   <body class="bg-[#f5f4fd] text-[#16123a] dark:bg-[#0f0d22] dark:text-[#ecebff] antialiased">
     <div id="root"></div>

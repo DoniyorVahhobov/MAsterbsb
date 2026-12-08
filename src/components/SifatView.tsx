@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { SIFAT_PERIODS, SUBJECTS } from '../constants';
+import { useI18n } from '../i18n';
 import type { SifatState } from '../types';
 import {
   computeSifatData,
@@ -36,6 +37,7 @@ export const SifatView: React.FC<SifatViewProps> = ({
   onChange,
   onToast,
 }) => {
+  const { tr, tSubject, tSifatPeriod } = useI18n();
   const [previewSrc, setPreviewSrc] = useState<string>('');
 
   const computed = useMemo(() => computeSifatData(sifat), [sifat]);
@@ -73,9 +75,13 @@ export const SifatView: React.FC<SifatViewProps> = ({
   const handleDownloadPdf = () => {
     try {
       exportSifatPdf(sifat, schoolName, activeNote);
-      onToast('Fayl saqlandi');
+      onToast(tr('Fayl saqlandi', 'Файл сохранён'));
     } catch (err) {
-      onToast(err instanceof Error ? err.message : "PDF yaratib bo'lmadi");
+      onToast(
+        err instanceof Error
+          ? err.message
+          : tr("PDF yaratib bo'lmadi", 'Не удалось создать PDF')
+      );
     }
   };
 
@@ -83,10 +89,13 @@ export const SifatView: React.FC<SifatViewProps> = ({
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-extrabold tracking-tight text-[#16123a] dark:text-[#ecebff]">
-          Sifat tahlili
+          {tr('Sifat tahlili', 'Анализ качества')}
         </h2>
         <p className="mt-1 text-sm text-[#5d5a78] dark:text-[#bbb8d6]">
-          Sinflar foizini yozing — diagramma, natijalar jadvali va metodik xulosa bitta A4 sahifada tayyor bo‘ladi.
+          {tr(
+            'Sinflar foizini yozing — diagramma, natijalar jadvali va metodik xulosa bitta A4 sahifada tayyor bo‘ladi.',
+            'Введите проценты по классам — диаграмма, таблица и методический вывод будут готовы на одном листе A4.'
+          )}
         </p>
       </div>
 
@@ -100,26 +109,28 @@ export const SifatView: React.FC<SifatViewProps> = ({
               </div>
               <div>
                 <h3 className="text-base font-bold text-[#16123a] dark:text-[#ecebff]">
-                  Ma’lumotlar
+                  {tr('Ma’lumotlar', 'Данные')}
                 </h3>
-                <p className="text-xs text-[#8a87a6]">Hujjat sarlavhasi va imzo</p>
+                <p className="text-xs text-[#8a87a6]">
+                  {tr('Hujjat sarlavhasi va imzo', 'Заголовок документа и подпись')}
+                </p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                  Fan
+                  {tr('Fan', 'Предмет')}
                 </label>
                 <select
                   value={sifat.sub}
                   onChange={(e) => onChange((p) => ({ ...p, sub: e.target.value }))}
                   className="w-full rounded-xl border border-[#ecebf3] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                 >
-                  <option value="">Tanlang</option>
+                  <option value="">{tr('Tanlang', 'Выберите')}</option>
                   {subjectOptions.map((s) => (
                     <option key={s} value={s}>
-                      {s}
+                      {tSubject(s)}
                     </option>
                   ))}
                 </select>
@@ -127,7 +138,7 @@ export const SifatView: React.FC<SifatViewProps> = ({
 
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                  Davr
+                  {tr('Davr', 'Период')}
                 </label>
                 <select
                   value={sifat.period}
@@ -136,7 +147,7 @@ export const SifatView: React.FC<SifatViewProps> = ({
                 >
                   {SIFAT_PERIODS.map((p) => (
                     <option key={p} value={p}>
-                      {p}
+                      {tSifatPeriod(p)}
                     </option>
                   ))}
                 </select>
@@ -144,21 +155,21 @@ export const SifatView: React.FC<SifatViewProps> = ({
 
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                  Fan o‘qituvchisi (ism familiya)
+                  {tr('Fan o‘qituvchisi (ism familiya)', 'Учитель-предметник (Ф.И.О.)')}
                 </label>
                 <input
                   type="text"
                   maxLength={80}
                   value={sifat.teacher}
                   onChange={(e) => onChange((p) => ({ ...p, teacher: e.target.value }))}
-                  placeholder="Masalan: Karimova Dilnoza"
+                  placeholder={tr('Masalan: Karimova Dilnoza', 'Например: Каримова Дилноза')}
                   className="w-full rounded-xl border border-[#ecebf3] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                 />
               </div>
 
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                  Ko‘rsatkich
+                  {tr('Ko‘rsatkich', 'Показатель')}
                 </label>
                 <select
                   value={sifat.metric}
@@ -171,15 +182,17 @@ export const SifatView: React.FC<SifatViewProps> = ({
                   }
                   className="w-full rounded-xl border border-[#ecebf3] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                 >
-                  <option value="sifat">Sifat («5» + «4»)</option>
-                  <option value="ozl">O‘zlashtirish («5» + «4» + «3»)</option>
+                  <option value="sifat">{tr('Sifat («5» + «4»)', 'Качество («5» + «4»)')}</option>
+                  <option value="ozl">
+                    {tr('O‘zlashtirish («5» + «4» + «3»)', 'Успеваемость («5» + «4» + «3»)')}
+                  </option>
                 </select>
               </div>
             </div>
 
             <div className="mt-3.5">
               <label className="mb-1.5 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                Sarlavha (ixtiyoriy)
+                {tr('Sarlavha (ixtiyoriy)', 'Заголовок (необязательно)')}
               </label>
               <input
                 type="text"
@@ -203,7 +216,7 @@ export const SifatView: React.FC<SifatViewProps> = ({
                   }`}
                 >
                   <BarChart3 className="h-3.5 w-3.5" />
-                  Tik ustunlar
+                  {tr('Tik ustunlar', 'Вертикальная')}
                 </button>
                 <button
                   type="button"
@@ -215,7 +228,7 @@ export const SifatView: React.FC<SifatViewProps> = ({
                   }`}
                 >
                   <BarChart3 className="h-3.5 w-3.5 rotate-90" />
-                  Yotiq chiziqlar
+                  {tr('Yotiq chiziqlar', 'Горизонтальная')}
                 </button>
               </div>
 
@@ -226,7 +239,7 @@ export const SifatView: React.FC<SifatViewProps> = ({
                   onChange={(e) => onChange((p) => ({ ...p, arrows: e.target.checked }))}
                   className="h-4 w-4 rounded accent-[#4f46e5]"
                 />
-                O‘zgarish strelkalari ↑↓
+                {tr('O‘zgarish strelkalari ↑↓', 'Стрелки динамики ↑↓')}
               </label>
             </div>
           </div>
@@ -239,10 +252,13 @@ export const SifatView: React.FC<SifatViewProps> = ({
               </div>
               <div>
                 <h3 className="text-base font-bold text-[#16123a] dark:text-[#ecebff]">
-                  Sinflar va foizlar
+                  {tr('Sinflar va foizlar', 'Классы и проценты')}
                 </h3>
                 <p className="text-xs text-[#8a87a6]">
-                  Masalan: 5-A — BSB 75, CHSB 68. Bo‘sh katak «—» bo‘lib chiqadi.
+                  {tr(
+                    'Masalan: 5-A — BSB 75, CHSB 68. Bo‘sh katak «—» bo‘lib chiqadi.',
+                    'Например: 5-A — BSB 75, CHSB 68. Пустая ячейка отобразится как «—».'
+                  )}
                 </p>
               </div>
             </div>
@@ -251,7 +267,9 @@ export const SifatView: React.FC<SifatViewProps> = ({
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr>
-                    <th className="pb-2 pr-2 text-left text-xs font-bold text-[#5d5a78]">Sinf</th>
+                    <th className="pb-2 pr-2 text-left text-xs font-bold text-[#5d5a78]">
+                      {tr('Sinf', 'Класс')}
+                    </th>
                     {sifat.cols.map((col, ci) => (
                       <th key={ci} className="pb-2 pr-2">
                         <div className="flex items-center gap-1">
@@ -282,7 +300,7 @@ export const SifatView: React.FC<SifatViewProps> = ({
                                   })),
                                 }))
                               }
-                              title="Ustunni o'chirish"
+                              title={tr("Ustunni o'chirish", 'Удалить столбец')}
                               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#8a87a6] hover:bg-rose-50 hover:text-rose-600"
                             >
                               <X className="h-3.5 w-3.5" />
@@ -302,7 +320,7 @@ export const SifatView: React.FC<SifatViewProps> = ({
                           type="text"
                           maxLength={20}
                           value={row.c}
-                          placeholder={PLACEHOLDER_CLASSES[ri] || 'Sinf'}
+                          placeholder={PLACEHOLDER_CLASSES[ri] || tr('Sinf', 'Класс')}
                           onChange={(e) => {
                             const v = e.target.value;
                             onChange((p) => {
@@ -353,7 +371,7 @@ export const SifatView: React.FC<SifatViewProps> = ({
                               rows: p.rows.filter((_, idx) => idx !== ri),
                             }))
                           }
-                          title="Sinfni o'chirish"
+                          title={tr("Sinfni o'chirish", 'Удалить класс')}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#8a87a6] hover:bg-rose-50 hover:text-rose-600"
                         >
                           <X className="h-3.5 w-3.5" />
@@ -370,7 +388,7 @@ export const SifatView: React.FC<SifatViewProps> = ({
                 type="button"
                 onClick={() => {
                   if (sifat.rows.length >= 8) {
-                    onToast("Bitta A4 ga ko'pi bilan 8 ta sinf");
+                    onToast(tr("Bitta A4 ga ko'pi bilan 8 ta sinf", 'Не более 8 классов на один лист A4'));
                     return;
                   }
                   onChange((p) => ({
@@ -381,32 +399,35 @@ export const SifatView: React.FC<SifatViewProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#f3f2fb] px-3.5 py-2 text-xs font-bold text-[#4f46e5] hover:bg-indigo-100 dark:bg-[#221e40] dark:text-[#8079ff]"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Sinf qo‘shish
+                {tr('Sinf qo‘shish', 'Добавить класс')}
               </button>
               <button
                 type="button"
                 onClick={() => {
                   if (sifat.cols.length >= 4) {
-                    onToast("Ko'pi bilan 4 ta ustun");
+                    onToast(tr("Ko'pi bilan 4 ta ustun", 'Не более 4 столбцов'));
                     return;
                   }
                   onChange((p) => ({
                     ...p,
-                    cols: [...p.cols, p.cols.length === 2 ? 'II-BSB' : 'Ustun'],
+                    cols: [...p.cols, p.cols.length === 2 ? 'II-BSB' : tr('Ustun', 'Столбец')],
                     rows: p.rows.map((r) => ({ ...r, v: [...r.v, ''] })),
                   }));
                 }}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#ecebf3] px-3.5 py-2 text-xs font-bold text-[#16123a] hover:bg-[#f3f2fb] dark:border-[#2b2750] dark:text-[#ecebff]"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Ustun qo‘shish
+                {tr('Ustun qo‘shish', 'Добавить столбец')}
               </button>
             </div>
 
             {hasInvalidValue && (
               <div className="mt-3 flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-xs font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                 <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
-                Foiz 0 dan 100 gacha bo‘lishi kerak. Noto‘g‘ri yozilgan katak hujjatda «—» bo‘lib chiqadi.
+                {tr(
+                  'Foiz 0 dan 100 gacha bo‘lishi kerak. Noto‘g‘ri yozilgan katak hujjatda «—» bo‘lib chiqadi.',
+                  'Процент должен быть от 0 до 100. Некорректное значение отобразится как «—».'
+                )}
               </div>
             )}
           </div>
@@ -420,10 +441,13 @@ export const SifatView: React.FC<SifatViewProps> = ({
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-[#16123a] dark:text-[#ecebff]">
-                    Metodik xulosa
+                    {tr('Metodik xulosa', 'Методический вывод')}
                   </h3>
                   <p className="text-xs text-[#8a87a6]">
-                    Raqamlarga qarab o‘zi yoziladi — xohlasangiz tahrirlang
+                    {tr(
+                      'Raqamlarga qarab o‘zi yoziladi — xohlasangiz tahrirlang',
+                      'Формируется автоматически по цифрам — можно отредактировать'
+                    )}
                   </p>
                 </div>
               </div>
@@ -439,7 +463,7 @@ export const SifatView: React.FC<SifatViewProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#ecebf3] px-3 py-1.5 text-xs font-bold text-[#4f46e5] hover:bg-[#f5f4fd] dark:border-[#2b2750] dark:text-[#8079ff]"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                Qayta yozish
+                {tr('Qayta yozish', 'Пересоздать')}
               </button>
             </div>
             <textarea
@@ -467,9 +491,11 @@ export const SifatView: React.FC<SifatViewProps> = ({
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-[#16123a] dark:text-[#ecebff]">
-                    Ko‘rinishi
+                    {tr('Ko‘rinishi', 'Предпросмотр')}
                   </h3>
-                  <p className="text-xs text-[#8a87a6]">A4 · tik varaq</p>
+                  <p className="text-xs text-[#8a87a6]">
+                    {tr('A4 · tik varaq', 'A4 · книжный лист')}
+                  </p>
                 </div>
               </div>
             </div>
@@ -478,12 +504,12 @@ export const SifatView: React.FC<SifatViewProps> = ({
               {previewSrc ? (
                 <img
                   src={previewSrc}
-                  alt="Sifat tahlili hujjati ko‘rinishi"
+                  alt={tr('Sifat tahlili hujjati ko‘rinishi', 'Предпросмотр анализа качества')}
                   className="mx-auto w-full rounded-lg bg-white shadow-sm"
                 />
               ) : (
                 <div className="py-24 text-center text-xs text-[#8a87a6]">
-                  Ko‘rinish tayyorlanmoqda...
+                  {tr('Ko‘rinish tayyorlanmoqda...', 'Подготовка предпросмотра...')}
                 </div>
               )}
             </div>
@@ -494,7 +520,7 @@ export const SifatView: React.FC<SifatViewProps> = ({
               className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#fde047] py-3 text-sm font-extrabold text-[#16123a] shadow-sm transition-colors hover:bg-amber-300"
             >
               <Download className="h-4 w-4" />
-              PDF yuklab olish
+              {tr('PDF yuklab olish', 'Скачать PDF')}
             </button>
           </div>
         </div>

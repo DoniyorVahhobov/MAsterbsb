@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, X } from 'lucide-react';
+import { useI18n } from '../i18n';
 
 interface ConfirmModalProps {
   open: boolean;
@@ -13,11 +14,12 @@ interface ConfirmModalProps {
 export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   open,
   message,
-  confirmLabel = 'Ha, davom etish',
+  confirmLabel,
   danger = false,
   onConfirm,
   onCancel,
 }) => {
+  const { tr } = useI18n();
   if (!open) return null;
 
   return (
@@ -43,13 +45,13 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
               <AlertTriangle className="h-5 w-5" />
             </div>
             <h3 className="text-base font-bold text-[#16123a] dark:text-[#ecebff]">
-              Tasdiqlash
+              {tr('Tasdiqlash', 'Подтверждение')}
             </h3>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            aria-label="Yopish"
+            aria-label={tr('Yopish', 'Закрыть')}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-[#8a87a6] hover:bg-[#f3f2fb] hover:text-[#16123a] dark:hover:bg-[#221e40] dark:hover:text-white"
           >
             <X className="h-4 w-4" />
@@ -64,7 +66,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             onClick={onCancel}
             className="rounded-xl border border-[#ecebf3] bg-white px-4 py-2 text-sm font-semibold text-[#16123a] transition-colors hover:bg-[#f3f2fb] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff] dark:hover:bg-[#2b2750]"
           >
-            Bekor qilish
+            {tr('Bekor qilish', 'Отмена')}
           </button>
           <button
             type="button"
@@ -75,7 +77,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                 : 'bg-[#4f46e5] hover:bg-[#4338ca]'
             }`}
           >
-            {confirmLabel}
+            {confirmLabel || tr('Ha, davom etish', 'Да, продолжить')}
           </button>
         </div>
       </div>

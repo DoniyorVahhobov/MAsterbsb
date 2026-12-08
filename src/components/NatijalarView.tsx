@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { QUARTERS, SUBJECTS } from '../constants';
+import { useI18n } from '../i18n';
 import type { NatijalarState } from '../types';
 import { fmt1, getGrade } from '../utils/calculations';
 import { parseNatijalarJournal } from '../utils/emaktabParser';
@@ -30,6 +31,7 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
   onToast,
   onAskConfirm,
 }) => {
+  const { tr, tSubject, tQuarter } = useI18n();
   const [search, setSearch] = useState('');
   const [newName, setNewName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -87,9 +89,14 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
         columns: parsed.columns,
         rows: parsed.rows,
       }));
-      onToast(`${parsed.rows.length} ta o‘quvchi natijasi yuklandi`);
+      onToast(
+        tr(
+          `${parsed.rows.length} ta o‘quvchi natijasi yuklandi`,
+          `Загружены результаты ${parsed.rows.length} учеников`
+        )
+      );
     } catch {
-      onToast("Faylni o'qib bo'lmadi");
+      onToast(tr("Faylni o'qib bo'lmadi", 'Не удалось прочитать файл'));
     } finally {
       e.target.value = '';
     }
@@ -98,7 +105,7 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
   const handleAddStudent = () => {
     const clean = newName.trim().replace(/\s+/g, ' ');
     if (clean.length < 3) {
-      onToast('Familiya va ismni kiriting');
+      onToast(tr('Familiya va ismni kiriting', 'Введите фамилию и имя'));
       return;
     }
     onChange((prev) => ({
@@ -121,9 +128,13 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
     try {
       setBusy(true);
       await exportNatijalarExcel(natijalar);
-      onToast('Excel fayl saqlandi');
+      onToast(tr('Excel fayl saqlandi', 'Файл Excel сохранён'));
     } catch (err) {
-      onToast(err instanceof Error ? err.message : "Excel yaratib bo'lmadi");
+      onToast(
+        err instanceof Error
+          ? err.message
+          : tr("Excel yaratib bo'lmadi", 'Не удалось создать Excel')
+      );
     } finally {
       setBusy(false);
     }
@@ -133,9 +144,13 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
     try {
       setBusy(true);
       await exportNatijalarPdf(natijalar, thresholds);
-      onToast('PDF fayl saqlandi');
+      onToast(tr('PDF fayl saqlandi', 'Файл PDF сохранён'));
     } catch (err) {
-      onToast(err instanceof Error ? err.message : "PDF yaratib bo'lmadi");
+      onToast(
+        err instanceof Error
+          ? err.message
+          : tr("PDF yaratib bo'lmadi", 'Не удалось создать PDF')
+      );
     } finally {
       setBusy(false);
     }
@@ -145,10 +160,13 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-extrabold tracking-tight text-[#16123a] dark:text-[#ecebff]">
-          Natijalar jadvali
+          {tr('Natijalar jadvali', 'Таблица результатов')}
         </h2>
         <p className="mt-1 text-sm text-[#5d5a78] dark:text-[#bbb8d6]">
-          eMaktab fan jurnalidan BSB, CHSB, jami ball va baholarni bir zumda tahlil qiling hamda Excel/PDF ga chiqaring.
+          {tr(
+            'eMaktab fan jurnalidan BSB, CHSB, jami ball va baholarni bir zumda tahlil qiling hamda Excel/PDF ga chiqaring.',
+            'Мгновенно анализируйте BSB, CHSB, итоговые баллы и оценки из журнала eMaktab и выгружайте в Excel/PDF.'
+          )}
         </p>
       </div>
 
@@ -163,16 +181,19 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
                 </div>
                 <div>
                   <div className="text-sm font-bold text-[#16123a] dark:text-[#ecebff]">
-                    eMaktab jurnalini yuklash
+                    {tr('eMaktab jurnalini yuklash', 'Загрузить журнал eMaktab')}
                   </div>
                   <div className="text-xs text-[#8a87a6]">
-                    .xlsx, .xls yoki .csv — avtomatik hisoblaydi
+                    {tr(
+                      '.xlsx, .xls yoki .csv — avtomatik hisoblaydi',
+                      '.xlsx, .xls или .csv — расчёт автоматически'
+                    )}
                   </div>
                 </div>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#4f46e5] px-3.5 py-2 text-xs font-bold text-white">
                 <Upload className="h-3.5 w-3.5" />
-                Tanlash
+                {tr('Tanlash', 'Выбрать')}
               </span>
               <input
                 type="file"
@@ -186,7 +207,7 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:col-span-7">
             <div>
               <label className="mb-1 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                Sinf
+                {tr('Sinf', 'Класс')}
               </label>
               <input
                 type="text"
@@ -198,24 +219,24 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                Fan
+                {tr('Fan', 'Предмет')}
               </label>
               <select
                 value={natijalar.sub}
                 onChange={(e) => onChange((p) => ({ ...p, sub: e.target.value }))}
                 className="w-full rounded-xl border border-[#ecebf3] bg-white px-3 py-2 text-sm font-semibold outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40]"
               >
-                <option value="">Tanlang</option>
+                <option value="">{tr('Tanlang', 'Выберите')}</option>
                 {SUBJECTS.map((s) => (
                   <option key={s} value={s}>
-                    {s}
+                    {tSubject(s)}
                   </option>
                 ))}
               </select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                Chorak
+                {tr('Chorak', 'Четверть')}
               </label>
               <select
                 value={natijalar.quarter}
@@ -224,20 +245,20 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
               >
                 {QUARTERS.map((q) => (
                   <option key={q} value={q}>
-                    {q}
+                    {tQuarter(q)}
                   </option>
                 ))}
               </select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                O‘qituvchi
+                {tr('O‘qituvchi', 'Учитель')}
               </label>
               <input
                 type="text"
                 value={natijalar.teacher}
                 onChange={(e) => onChange((p) => ({ ...p, teacher: e.target.value }))}
-                placeholder="F.I.SH."
+                placeholder={tr('F.I.SH.', 'Ф.И.О.')}
                 className="w-full rounded-xl border border-[#ecebf3] bg-white px-3 py-2 text-sm font-semibold outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40]"
               />
             </div>
@@ -252,31 +273,41 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
             <div className="tabular-nums text-xl font-extrabold text-[#16123a] dark:text-[#ecebff]">
               {natijalar.rows.length}
             </div>
-            <div className="text-xs font-semibold text-[#8a87a6]">O‘quvchi soni</div>
+            <div className="text-xs font-semibold text-[#8a87a6]">
+              {tr('O‘quvchi soni', 'Учеников')}
+            </div>
           </div>
           <div className="rounded-2xl border border-[#ecebf3] bg-white p-4 dark:border-[#2b2750] dark:bg-[#18152f]">
             <div className="tabular-nums text-xl font-extrabold text-[#4f46e5] dark:text-[#8079ff]">
               {fmt1(stats.avgPct)}%
             </div>
-            <div className="text-xs font-semibold text-[#8a87a6]">O‘rtacha foiz</div>
+            <div className="text-xs font-semibold text-[#8a87a6]">
+              {tr('O‘rtacha foiz', 'Средний %')}
+            </div>
           </div>
           <div className="rounded-2xl border border-[#ecebf3] bg-white p-4 dark:border-[#2b2750] dark:bg-[#18152f]">
             <div className="tabular-nums text-xl font-extrabold text-emerald-600 dark:text-emerald-400">
               {stats.ozl}%
             </div>
-            <div className="text-xs font-semibold text-[#8a87a6]">O‘zlashtirish</div>
+            <div className="text-xs font-semibold text-[#8a87a6]">
+              {tr('O‘zlashtirish', 'Успеваемость')}
+            </div>
           </div>
           <div className="rounded-2xl border border-[#ecebf3] bg-white p-4 dark:border-[#2b2750] dark:bg-[#18152f]">
             <div className="tabular-nums text-xl font-extrabold text-emerald-600 dark:text-emerald-400">
               {stats.sifat}%
             </div>
-            <div className="text-xs font-semibold text-[#8a87a6]">Sifat</div>
+            <div className="text-xs font-semibold text-[#8a87a6]">
+              {tr('Sifat', 'Качество')}
+            </div>
           </div>
           <div className="rounded-2xl border border-[#ecebf3] bg-white p-4 dark:border-[#2b2750] dark:bg-[#18152f]">
             <div className="tabular-nums text-base font-extrabold text-[#16123a] dark:text-[#ecebff]">
               {stats.counts[5]} / {stats.counts[4]} / {stats.counts[3]} / {stats.counts[2]}
             </div>
-            <div className="text-xs font-semibold text-[#8a87a6]">5 · 4 · 3 · 2 baho</div>
+            <div className="text-xs font-semibold text-[#8a87a6]">
+              {tr('5 · 4 · 3 · 2 baho', 'Оценки 5 · 4 · 3 · 2')}
+            </div>
           </div>
         </div>
       )}
@@ -292,7 +323,7 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
               className="inline-flex items-center gap-2 rounded-xl border border-[#ecebf3] bg-white px-3.5 py-2 text-xs font-bold text-[#16123a] hover:bg-[#f3f2fb] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
             >
               <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-              Excel yuklab olish
+              {tr('Excel yuklab olish', 'Скачать Excel')}
             </button>
             <button
               type="button"
@@ -301,7 +332,7 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
               className="inline-flex items-center gap-2 rounded-xl bg-[#4f46e5] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#4338ca]"
             >
               <Download className="h-3.5 w-3.5" />
-              PDF yuklab olish
+              {tr('PDF yuklab olish', 'Скачать PDF')}
             </button>
           </div>
 
@@ -313,7 +344,7 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="O‘quvchini qidirish..."
+                  placeholder={tr('O‘quvchini qidirish...', 'Поиск ученика...')}
                   className="rounded-xl border border-[#ecebf3] bg-[#f5f4fd] py-1.5 pl-8 pr-3 text-xs font-semibold outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40]"
                 />
               </div>
@@ -323,7 +354,10 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
                 type="button"
                 onClick={() =>
                   onAskConfirm(
-                    'Natijalar jadvalidagi barcha ma’lumotlar o‘chirilsinmi?',
+                    tr(
+                      'Natijalar jadvalidagi barcha ma’lumotlar o‘chirilsinmi?',
+                      'Удалить все данные из таблицы результатов?'
+                    ),
                     () => onChange((p) => ({ ...p, rows: [] })),
                     true
                   )
@@ -331,7 +365,7 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:border-rose-900/50 dark:text-rose-400"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Tozalash
+                {tr('Tozalash', 'Очистить')}
               </button>
             )}
           </div>
@@ -345,7 +379,7 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
                   №
                 </th>
                 <th className="min-w-[200px] border-b border-r border-[#ecebf3] px-3 py-2.5 text-left dark:border-[#2b2750]">
-                  O‘quvchi F.I.SH.
+                  {tr('O‘quvchi F.I.SH.', 'Ф.И.О. ученика')}
                 </th>
                 {natijalar.columns.map((col, ci) => (
                   <th
@@ -372,13 +406,13 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
                   </th>
                 ))}
                 <th className="min-w-[75px] border-b border-r border-[#ecebf3] p-2 text-center dark:border-[#2b2750]">
-                  Jami
+                  {tr('Jami', 'Итого')}
                 </th>
                 <th className="min-w-[75px] border-b border-r border-[#ecebf3] p-2 text-center dark:border-[#2b2750]">
-                  Foiz
+                  {tr('Foiz', 'Процент')}
                 </th>
                 <th className="min-w-[65px] border-b border-r border-[#ecebf3] p-2 text-center dark:border-[#2b2750]">
-                  Baho
+                  {tr('Baho', 'Оценка')}
                 </th>
                 <th className="w-10 border-b border-[#ecebf3] p-2 text-center dark:border-[#2b2750]" />
               </tr>
@@ -391,7 +425,10 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
                     className="py-10 text-center text-xs text-[#8a87a6]"
                   >
                     <Table2 className="mx-auto mb-2 h-6 w-6 opacity-50" />
-                    eMaktab Excel faylini yuklang yoki pastdan o‘quvchi qo‘shing.
+                    {tr(
+                      'eMaktab Excel faylini yuklang yoki pastdan o‘quvchi qo‘shing.',
+                      'Загрузите файл Excel из eMaktab или добавьте ученика ниже.'
+                    )}
                   </td>
                 </tr>
               ) : (
@@ -502,7 +539,7 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
                 handleAddStudent();
               }
             }}
-            placeholder="Yangi o‘quvchi: familiya va ism"
+            placeholder={tr('Yangi o‘quvchi: familiya va ism', 'Новый ученик: фамилия и имя')}
             className="flex-1 rounded-xl border border-[#ecebf3] bg-white px-3.5 py-2 text-sm font-medium outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40]"
           />
           <button
@@ -511,7 +548,7 @@ export const NatijalarView: React.FC<NatijalarViewProps> = ({
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#f3f2fb] px-4 py-2 text-xs font-bold text-[#4f46e5] hover:bg-indigo-100 dark:bg-[#221e40] dark:text-[#8079ff]"
           >
             <Plus className="h-4 w-4" />
-            Qo‘shish
+            {tr('Qo‘shish', 'Добавить')}
           </button>
         </div>
       </div>

@@ -215,9 +215,11 @@ export function dgTotal(data: ClassData, studentId: number): number | null {
   return hasAny ? Math.round(total * 1e4) / 1e4 : null;
 }
 
-export function getClassName(data: ClassData): string {
+export function getClassName(data: ClassData, lang: 'uz' | 'ru' = 'uz'): string {
   const c = (data.modes[data.mode]?.cls || data.modes.bsb.cls || data.modes.chsb.cls || '').trim();
-  return c || 'Yangi sinf';
+  if (!c) return lang === 'ru' ? 'Новый класс' : 'Yangi sinf';
+  if (lang === 'ru') return c.replace(/\bSinf$/i, 'класс');
+  return c;
 }
 
 export function getModeStudentCount(data: ClassData, mode: ModeKey): number {

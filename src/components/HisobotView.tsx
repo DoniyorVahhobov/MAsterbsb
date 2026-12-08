@@ -12,6 +12,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { useI18n } from '../i18n';
 import type { HisobotRow, HisobotState } from '../types';
 import { parseHisobotJournal } from '../utils/emaktabParser';
 import { exportHisobotPdf, renderHisobotPages } from '../utils/exporters';
@@ -46,6 +47,7 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
   onToast,
   onAskConfirm,
 }) => {
+  const { tr } = useI18n();
   const [messages, setMessages] = useState<[boolean, string][]>([]);
   const [previewPages, setPreviewPages] = useState<string[]>([]);
 
@@ -80,7 +82,7 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
         parsedList.push(J);
         nextMsgs.push([
           true,
-          `${J.cls} · ${J.sub} · ${J.q}-chorak: ${[
+          `${J.cls} · ${J.sub} · ${J.q}-${tr('chorak', 'четв.')}: ${[
             J.bsb != null ? `BSB ${J.bsb}%` : '',
             J.chsb != null ? `CHSB ${J.chsb}%` : '',
           ]
@@ -90,7 +92,9 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
       } catch (err) {
         nextMsgs.push([
           false,
-          `${f.name}: ${err instanceof Error ? err.message : "o'qib bo'lmadi"}`,
+          `${f.name}: ${
+            err instanceof Error ? err.message : tr("o'qib bo'lmadi", 'не удалось прочитать')
+          }`,
         ]);
       }
     }
@@ -124,9 +128,13 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
   const handleDownloadPdf = () => {
     try {
       exportHisobotPdf(hisobot, schoolName);
-      onToast('Fayl saqlandi');
+      onToast(tr('Fayl saqlandi', 'Файл сохранён'));
     } catch (err) {
-      onToast(err instanceof Error ? err.message : "PDF yaratib bo'lmadi");
+      onToast(
+        err instanceof Error
+          ? err.message
+          : tr("PDF yaratib bo'lmadi", 'Не удалось создать PDF')
+      );
     }
   };
 
@@ -134,10 +142,13 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-extrabold tracking-tight text-[#16123a] dark:text-[#ecebff]">
-          BSB va CHSB yillik hisoboti
+          {tr('BSB va CHSB yillik hisoboti', 'Годовой отчёт BSB и CHSB')}
         </h2>
         <p className="mt-1 text-sm text-[#5d5a78] dark:text-[#bbb8d6]">
-          Yil davomidagi BSB va CHSB natijalari: har bir sinf va fan uchun diagrammalar hamda umumiy jadval — bitta PDF hujjatda.
+          {tr(
+            'Yil davomidagi BSB va CHSB natijalari: har bir sinf va fan uchun diagrammalar hamda umumiy jadval — bitta PDF hujjatda.',
+            'Годовые результаты BSB и CHSB: диаграммы по каждому классу и предмету, а также сводная таблица в одном PDF.'
+          )}
         </p>
       </div>
 
@@ -151,10 +162,13 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
               </div>
               <div>
                 <h3 className="text-base font-bold text-[#16123a] dark:text-[#ecebff]">
-                  Jurnaldan olish
+                  {tr('Jurnaldan olish', 'Загрузить из журнала')}
                 </h3>
                 <p className="text-xs text-[#8a87a6]">
-                  eMaktab «Fan jurnali» fayli — bir nechtasini birdan tanlash mumkin
+                  {tr(
+                    'eMaktab «Fan jurnali» fayli — bir nechtasini birdan tanlash mumkin',
+                    'Файл журнала eMaktab — можно выбрать несколько сразу'
+                  )}
                 </p>
               </div>
             </div>
@@ -173,16 +187,19 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
                 </div>
                 <div>
                   <div className="text-sm font-bold text-[#16123a] dark:text-[#ecebff]">
-                    Jurnal fayllarini tanlash
+                    {tr('Jurnal fayllarini tanlash', 'Выбрать файлы журналов')}
                   </div>
                   <div className="text-xs text-[#8a87a6]">
-                    .xls yoki .xlsx — sinf, fan, chorak va foiz avtomatik hisoblanadi
+                    {tr(
+                      '.xls yoki .xlsx — sinf, fan, chorak va foiz avtomatik hisoblanadi',
+                      '.xls или .xlsx — класс, предмет, четверть и % считаются автоматически'
+                    )}
                   </div>
                 </div>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#4f46e5] px-4 py-2 text-xs font-bold text-white">
                 <Upload className="h-3.5 w-3.5" />
-                Tanlash
+                {tr('Tanlash', 'Выбрать')}
               </span>
               <input
                 type="file"
@@ -219,7 +236,10 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
             )}
 
             <p className="mt-3 text-xs text-[#8a87a6]">
-              1-chorak jurnali BSB-1 va CHSB-1 ga, 2-chorak BSB-2 va CHSB-2 ga tushadi. Loyiha/laboratoriya ballari avtomatik ajratiladi.
+              {tr(
+                '1-chorak jurnali BSB-1 va CHSB-1 ga, 2-chorak BSB-2 va CHSB-2 ga tushadi. Loyiha/laboratoriya ballari avtomatik ajratiladi.',
+                'Журнал 1-й четверти попадает в BSB-1/CHSB-1, 2-й — в BSB-2/CHSB-2 и т. д.'
+              )}
             </p>
           </div>
 
@@ -231,23 +251,25 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
               </div>
               <div>
                 <h3 className="text-base font-bold text-[#16123a] dark:text-[#ecebff]">
-                  Ma’lumotlar
+                  {tr('Ma’lumotlar', 'Данные')}
                 </h3>
-                <p className="text-xs text-[#8a87a6]">Hujjat sarlavhasi va imzo</p>
+                <p className="text-xs text-[#8a87a6]">
+                  {tr('Hujjat sarlavhasi va imzo', 'Заголовок документа и подпись')}
+                </p>
               </div>
             </div>
 
             <div className="space-y-3.5">
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                  Sarlavha (maktab nomi)
+                  {tr('Sarlavha (maktab nomi)', 'Заголовок (название школы)')}
                 </label>
                 <input
                   type="text"
                   maxLength={110}
                   value={hisobot.title}
                   onChange={(e) => onChange((p) => ({ ...p, title: e.target.value }))}
-                  placeholder={schoolName || '5-umumiy o‘rta ta’lim maktabi'}
+                  placeholder={schoolName || tr('5-umumiy o‘rta ta’lim maktabi', 'Школа №5')}
                   className="w-full rounded-xl border border-[#ecebf3] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                 />
               </div>
@@ -255,7 +277,7 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                    O‘quv yili
+                    {tr('O‘quv yili', 'Учебный год')}
                   </label>
                   <input
                     type="text"
@@ -268,14 +290,14 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                    Fan o‘qituvchisi (ixtiyoriy)
+                    {tr('Fan o‘qituvchisi (ixtiyoriy)', 'Учитель (необязательно)')}
                   </label>
                   <input
                     type="text"
                     maxLength={60}
                     value={hisobot.teacher}
                     onChange={(e) => onChange((p) => ({ ...p, teacher: e.target.value }))}
-                    placeholder="Imzo qatori uchun"
+                    placeholder={tr('Imzo qatori uchun', 'Для строки подписи')}
                     className="w-full rounded-xl border border-[#ecebf3] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                   />
                 </div>
@@ -291,10 +313,13 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
               </div>
               <div>
                 <h3 className="text-base font-bold text-[#16123a] dark:text-[#ecebff]">
-                  Natijalar (foizda)
+                  {tr('Natijalar (foizda)', 'Результаты (в %)')}
                 </h3>
                 <p className="text-xs text-[#8a87a6]">
-                  Istalgan katakni qo‘lda yozish yoki tuzatish mumkin (0–100)
+                  {tr(
+                    'Istalgan katakni qo‘lda yozish yoki tuzatish mumkin (0–100)',
+                    'Любую ячейку можно ввести или исправить вручную (0–100)'
+                  )}
                 </p>
               </div>
             </div>
@@ -303,8 +328,8 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
               <table className="w-full border-collapse text-xs">
                 <thead>
                   <tr className="text-[#5d5a78] dark:text-[#bbb8d6]">
-                    <th className="pb-2 pr-1.5 text-left font-bold">Sinf</th>
-                    <th className="pb-2 pr-1.5 text-left font-bold">Fan</th>
+                    <th className="pb-2 pr-1.5 text-left font-bold">{tr('Sinf', 'Класс')}</th>
+                    <th className="pb-2 pr-1.5 text-left font-bold">{tr('Fan', 'Предмет')}</th>
                     {[1, 2, 3, 4].map((n) => (
                       <th key={`b${n}`} className="pb-2 pr-1 text-center font-bold">
                         BSB-{n}
@@ -322,7 +347,10 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
                   {hisobot.rows.length === 0 ? (
                     <tr>
                       <td colSpan={11} className="py-6 text-center text-xs text-[#8a87a6]">
-                        Hali ma’lumot yo‘q. Jurnal faylini yuklang yoki qator qo‘shing.
+                        {tr(
+                          'Hali ma’lumot yo‘q. Jurnal faylini yuklang yoki qator qo‘shing.',
+                          'Данных пока нет. Загрузите журнал или добавьте строку.'
+                        )}
                       </td>
                     </tr>
                   ) : (
@@ -351,7 +379,7 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
                             type="text"
                             maxLength={40}
                             value={r.sub}
-                            placeholder="Fan"
+                            placeholder={tr('Fan', 'Предмет')}
                             onChange={(e) => {
                               const v = e.target.value;
                               onChange((p) => {
@@ -419,7 +447,7 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
                                 rows: p.rows.filter((_, idx) => idx !== ri),
                               }))
                             }
-                            title="Qatorni o'chirish"
+                            title={tr("Qatorni o'chirish", 'Удалить строку')}
                             className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#8a87a6] hover:bg-rose-50 hover:text-rose-600"
                           >
                             <X className="h-3.5 w-3.5" />
@@ -439,14 +467,17 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#f3f2fb] px-3.5 py-2 text-xs font-bold text-[#4f46e5] hover:bg-indigo-100 dark:bg-[#221e40] dark:text-[#8079ff]"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Qator qo‘shish
+                {tr('Qator qo‘shish', 'Добавить строку')}
               </button>
               {hisobot.rows.length > 0 && (
                 <button
                   type="button"
                   onClick={() =>
                     onAskConfirm(
-                      'Jadvaldagi barcha natijalar o‘chiriladi. Davom etilsinmi?',
+                      tr(
+                        'Jadvaldagi barcha natijalar o‘chiriladi. Davom etilsinmi?',
+                        'Все результаты в таблице будут удалены. Продолжить?'
+                      ),
                       () => {
                         setMessages([]);
                         onChange((p) => ({ ...p, rows: [] }));
@@ -457,7 +488,7 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:border-rose-900/50 dark:text-rose-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Hammasini tozalash
+                  {tr('Hammasini tozalash', 'Очистить всё')}
                 </button>
               )}
             </div>
@@ -474,10 +505,13 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-[#16123a] dark:text-[#ecebff]">
-                    Ko‘rinishi
+                    {tr('Ko‘rinishi', 'Предпросмотр')}
                   </h3>
                   <p className="text-xs text-[#8a87a6]">
-                    A4 · yotiq varaq{previewPages.length ? ` · ${previewPages.length} bet` : ''}
+                    {tr('A4 · yotiq varaq', 'A4 · альбомный лист')}
+                    {previewPages.length
+                      ? ` · ${previewPages.length} ${tr('bet', 'стр.')}`
+                      : ''}
                   </p>
                 </div>
               </div>
@@ -486,14 +520,17 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
             <div className="max-h-[540px] space-y-3 overflow-y-auto rounded-xl border border-[#ecebf3] bg-[#f5f4fd] p-2.5 dark:border-[#2b2750] dark:bg-[#221e40]">
               {previewPages.length === 0 ? (
                 <div className="px-4 py-16 text-center text-xs text-[#8a87a6]">
-                  Jurnal faylini yuklang yoki jadvalga qator qo‘shing — hujjat ko‘rinishi shu yerda chiqadi.
+                  {tr(
+                    'Jurnal faylini yuklang yoki jadvalga qator qo‘shing — hujjat ko‘rinishi shu yerda chiqadi.',
+                    'Загрузите файл журнала или добавьте строку — здесь появится предпросмотр.'
+                  )}
                 </div>
               ) : (
                 previewPages.map((src, i) => (
                   <img
                     key={i}
                     src={src}
-                    alt={`Hisobot beti ${i + 1}`}
+                    alt={`${tr('Hisobot beti', 'Страница отчёта')} ${i + 1}`}
                     className="w-full rounded-lg bg-white shadow-sm"
                   />
                 ))
@@ -506,7 +543,7 @@ export const HisobotView: React.FC<HisobotViewProps> = ({
               className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#fde047] py-3 text-sm font-extrabold text-[#16123a] shadow-sm transition-colors hover:bg-amber-300"
             >
               <Download className="h-4 w-4" />
-              PDF yuklab olish
+              {tr('PDF yuklab olish', 'Скачать PDF')}
             </button>
           </div>
         </div>

@@ -31,6 +31,7 @@ import {
   QUARTERS,
   SUBJECTS,
 } from '../constants';
+import { useI18n } from '../i18n';
 import type {
   ClassData,
   ClassHistoryEntry,
@@ -86,8 +87,6 @@ interface WorkViewProps {
   onToast: (msg: string, undo?: () => void) => void;
   onAskConfirm: (msg: string, action: () => void, danger?: boolean) => void;
 }
-
-const STEPS = ['Ma’lumotlar', 'Savollar', 'O‘quvchilar', 'Ballar'];
 
 function sanitizePositiveDecimal(raw: string): string {
   const normalized = raw.replace(/,/g, '.').replace(/[^0-9.]/g, '');
@@ -211,6 +210,13 @@ export const WorkView: React.FC<WorkViewProps> = ({
   onToast,
   onAskConfirm,
 }) => {
+  const { lang, tr, tSubject, tQuarter, tGroup, tLevel } = useI18n();
+  const STEPS = [
+    tr('Ma’lumotlar', 'Данные'),
+    tr('Savollar', 'Вопросы'),
+    tr('O‘quvchilar', 'Ученики'),
+    tr('Ballar', 'Баллы'),
+  ];
   const [newStudentName, setNewStudentName] = useState('');
   const [bulkText, setBulkText] = useState('');
   const [currentOneIdx, setCurrentOneIdx] = useState(0);
@@ -303,7 +309,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
       const next = structuredClone(prev);
       const cnt = { ...next.modes.chsb.cnt, [lv]: count };
       if (cnt.B + cnt.Q + cnt.M < 1) {
-        onToast("Kamida 1 ta savol bo'lishi kerak");
+        onToast(tr("Kamida 1 ta savol bo'lishi kerak", 'Должен быть хотя бы 1 вопрос'));
         return prev;
       }
       const order = getChsbOrder(next);
@@ -482,15 +488,20 @@ export const WorkView: React.FC<WorkViewProps> = ({
   const handleAddSingleStudent = () => {
     const clean = newStudentName.trim().replace(/\s+/g, ' ');
     if (clean.length < 3) {
-      onToast('Familiya va ismni yozing');
+      onToast(tr('Familiya va ismni yozing', 'Введите фамилию и имя'));
       return;
     }
     if (isJunkRowText(clean)) {
-      onToast("Ismda raqam yoki ortiqcha belgi bo'lmasin");
+      onToast(
+        tr(
+          "Ismda raqam yoki ortiqcha belgi bo'lmasin",
+          'Имя не должно содержать цифр или лишних символов'
+        )
+      );
       return;
     }
     if (students.some((s) => s.name.toLowerCase() === clean.toLowerCase())) {
-      onToast("Bu o'quvchi ro'yxatda bor");
+      onToast(tr("Bu o'quvchi ro'yxatda bor", 'Этот ученик уже есть в списке'));
       return;
     }
     onUpdateData((prev) => {
@@ -499,7 +510,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
       return next;
     });
     setNewStudentName('');
-    onToast(`${clean} ro‘yxatga qo‘shildi`);
+    onToast(tr(`${clean} ro‘yxatga qo‘shildi`, `${clean} добавлен(а) в список`));
   };
 
   const handleRemoveStudent = (idx: number) => {
@@ -510,15 +521,18 @@ export const WorkView: React.FC<WorkViewProps> = ({
       next.lists[mode].splice(idx, 1);
       return next;
     });
-    onToast(`${target.name} ro‘yxatdan olib tashlandi`, () => {
-      onUpdateData((prev) => {
-        const next = structuredClone(prev);
-        if (!next.lists[mode].some((x) => x.id === target.id)) {
-          next.lists[mode].splice(Math.min(idx, next.lists[mode].length), 0, target);
-        }
-        return next;
-      });
-    });
+    onToast(
+      tr(`${target.name} ro‘yxatdan olib tashlandi`, `${target.name} удалён(а) из списка`),
+      () => {
+        onUpdateData((prev) => {
+          const next = structuredClone(prev);
+          if (!next.lists[mode].some((x) => x.id === target.id)) {
+            next.lists[mode].splice(Math.min(idx, next.lists[mode].length), 0, target);
+          }
+          return next;
+        });
+      }
+    );
   };
 
   const handleSaveBulkNames = (customNames?: string[]) => {
@@ -540,7 +554,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
       );
       return next;
     });
-    onToast(`Ro'yxat saqlandi: ${list.length} ta o'quvchi`);
+    onToast(tr(`Ro'yxat saqlandi: ${list.length} ta o'quvchi`, `Список сохранён: ${list.length} уч.`));
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -550,7 +564,9 @@ export const WorkView: React.FC<WorkViewProps> = ({
       const buffer = await file.arrayBuffer();
       const { names, diagInfo } = parseRosterAndDiagnostika(buffer);
       if (!names.length) {
-        onToast("Fayldan o'quvchilar ro'yxati topilmadi");
+        onToast(
+          tr("Fayldan o'quvchilar ro'yxati topilmadi", 'Список учеников в файле не найден')
+        );
         return;
       }
       setBulkText(names.join('\n'));
@@ -588,13 +604,18 @@ export const WorkView: React.FC<WorkViewProps> = ({
           return next;
         });
         onToast(
-          `${names.length} ta o‘quvchi va Diagnostika uchun ${diagInfo.cols
-            .map((c) => c.name)
-            .join(', ')} ballari yuklandi`
+          tr(
+            `${names.length} ta o‘quvchi va Diagnostika uchun ${diagInfo.cols
+              .map((c) => c.name)
+              .join(', ')} ballari yuklandi`,
+            `Загружено ${names.length} уч. и баллы для Диагностики (${diagInfo.cols
+              .map((c) => c.name)
+              .join(', ')})`
+          )
         );
       }
     } catch {
-      onToast("Faylni o'qib bo'lmadi");
+      onToast(tr("Faylni o'qib bo'lmadi", 'Не удалось прочитать файл'));
     } finally {
       e.target.value = '';
     }
@@ -709,7 +730,10 @@ export const WorkView: React.FC<WorkViewProps> = ({
     if (!col) return;
     const srcMode: 'bsb' | 'chsb' = /chsb/i.test(col.name) ? 'chsb' : 'bsb';
     onAskConfirm(
-      `«${col.name || 'Ustun'}» ustuniga joriy ${srcMode.toUpperCase()} natijalari yuklansinmi? Oldingi qiymatlar almashadi.`,
+      tr(
+        `«${col.name || 'Ustun'}» ustuniga joriy ${srcMode.toUpperCase()} natijalari yuklansinmi? Oldingi qiymatlar almashadi.`,
+        `Загрузить текущие результаты ${srcMode.toUpperCase()} в столбец «${col.name || 'Столбец'}»? Предыдущие значения будут заменены.`
+      ),
       () => {
         let count = 0;
         onUpdateData((prev) => {
@@ -745,7 +769,12 @@ export const WorkView: React.FC<WorkViewProps> = ({
           if (dt) targetCol.date = `${dt.slice(8, 10)}.${dt.slice(5, 7)}`;
           return next;
         });
-        onToast(`${srcMode.toUpperCase()} natijalari olindi: ${count} ta o‘quvchi`);
+        onToast(
+          tr(
+            `${srcMode.toUpperCase()} natijalari olindi: ${count} ta o‘quvchi`,
+            `Загружены результаты ${srcMode.toUpperCase()}: ${count} уч.`
+          )
+        );
       }
     );
   };
@@ -759,11 +788,18 @@ export const WorkView: React.FC<WorkViewProps> = ({
       }
       onToast(
         mode === 'bsb' || mode === 'chsb'
-          ? 'Fayl saqlandi va sinf tarixiga yozildi'
-          : 'Fayl saqlandi'
+          ? tr(
+              'Fayl saqlandi va sinf tarixiga yozildi',
+              'Файл сохранён и добавлен в историю класса'
+            )
+          : tr('Fayl saqlandi', 'Файл сохранён')
       );
     } catch (err) {
-      onToast(err instanceof Error ? err.message : "Faylni yaratib bo'lmadi");
+      onToast(
+        err instanceof Error
+          ? err.message
+          : tr("Faylni yaratib bo'lmadi", 'Не удалось создать файл')
+      );
     } finally {
       setBusyExport(null);
     }
@@ -788,17 +824,18 @@ export const WorkView: React.FC<WorkViewProps> = ({
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex items-center gap-2 text-xs font-extrabold text-[#5d5a78] dark:text-[#bbb8d6]">
             <GraduationCap className="h-4 w-4 text-[#4f46e5] dark:text-[#8079ff]" />
-            <span>Sinfni tanlash:</span>
+            <span>{tr('Sinfni tanlash:', 'Выбор класса:')}</span>
           </div>
           <select
             value={store.act}
             onChange={(e) => onSwitchClass(e.target.value)}
-            aria-label="Sinfni tanlash"
+            aria-label={tr('Sinfni tanlash', 'Выбор класса')}
             className="rounded-xl border border-[#ecebf3] bg-[#f5f4fd] px-3 py-1.5 text-xs font-extrabold text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
           >
             {sortedClasses.map((rec) => (
               <option key={rec.id} value={rec.id}>
-                {getClassName(rec.data)} ({getModeStudentCount(rec.data, mode)} o‘quvchi)
+                {getClassName(rec.data, lang)} ({getModeStudentCount(rec.data, mode)}{' '}
+                {tr('o‘quvchi', 'уч.')})
               </option>
             ))}
           </select>
@@ -808,7 +845,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
             className="inline-flex items-center gap-1 rounded-xl border border-dashed border-[#cfcdea] px-3 py-1.5 text-xs font-bold text-[#4f46e5] hover:bg-indigo-50/50 dark:border-[#2b2750] dark:text-[#8079ff] dark:hover:bg-[#221e40]"
           >
             <Plus className="h-3.5 w-3.5" />
-            Yangi sinf
+            {tr('Yangi sinf', 'Новый класс')}
           </button>
         </div>
 
@@ -818,7 +855,9 @@ export const WorkView: React.FC<WorkViewProps> = ({
           className="inline-flex items-center gap-1.5 rounded-xl bg-[#f5f4fd] px-3.5 py-1.5 text-xs font-bold text-[#16123a] transition-colors hover:bg-indigo-100 dark:bg-[#221e40] dark:text-[#ecebff] dark:hover:bg-[#2b2750]"
         >
           <History className="h-3.5 w-3.5 text-[#4f46e5] dark:text-[#8079ff]" />
-          <span>Sinf tarixi ({(data.history || []).length})</span>
+          <span>
+            {tr('Sinf tarixi', 'История класса')} ({(data.history || []).length})
+          </span>
         </button>
       </div>
 
@@ -870,10 +909,13 @@ export const WorkView: React.FC<WorkViewProps> = ({
               </div>
               <div>
                 <h3 className="text-base font-bold text-[#16123a] dark:text-[#ecebff]">
-                  Ma’lumotlar
+                  {tr('Ma’lumotlar', 'Данные')}
                 </h3>
                 <p className="text-xs text-[#8a87a6] dark:text-[#9d9abb]">
-                  Hisobot sarlavhasida ko‘rinadi va brauzerda saqlanadi
+                  {tr(
+                    'Hisobot sarlavhasida ko‘rinadi va brauzerda saqlanadi',
+                    'Отображается в заголовке отчёта и сохраняется в браузере'
+                  )}
                 </p>
               </div>
             </div>
@@ -881,7 +923,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
             <div className="space-y-4">
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                  Maktab nomi
+                  {tr('Maktab nomi', 'Название школы')}
                 </label>
                 <input
                   type="text"
@@ -889,7 +931,10 @@ export const WorkView: React.FC<WorkViewProps> = ({
                   onChange={(e) =>
                     onUpdateData((prev) => ({ ...prev, school: e.target.value }))
                   }
-                  placeholder="Masalan: 37-son umumiy o'rta ta'lim maktabi"
+                  placeholder={tr(
+                    "Masalan: 37-son umumiy o'rta ta'lim maktabi",
+                    'Например: Общеобразовательная школа №37'
+                  )}
                   className="w-full rounded-xl border border-[#ecebf3] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                 />
               </div>
@@ -897,7 +942,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
                   <label className="mb-1.5 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                    Sana
+                    {tr('Sana', 'Дата')}
                   </label>
                   <input
                     type="date"
@@ -909,16 +954,16 @@ export const WorkView: React.FC<WorkViewProps> = ({
 
                 <div>
                   <label className="mb-1.5 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                    Sinf
+                    {tr('Sinf', 'Класс')}
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <select
                       value={clsNum}
                       onChange={(e) => updateClassNumberLetter(e.target.value, clsLet)}
-                      aria-label="Sinf raqami"
+                      aria-label={tr('Sinf raqami', 'Номер класса')}
                       className="rounded-xl border border-[#ecebf3] bg-white px-3 py-2.5 text-sm font-semibold text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                     >
-                      <option value="">Raqam</option>
+                      <option value="">{tr('Raqam', 'Номер')}</option>
                       {Array.from({ length: 11 }, (_, i) => (
                         <option key={i + 1} value={String(i + 1)}>
                           {i + 1}
@@ -928,10 +973,10 @@ export const WorkView: React.FC<WorkViewProps> = ({
                     <select
                       value={clsLet}
                       onChange={(e) => updateClassNumberLetter(clsNum, e.target.value)}
-                      aria-label="Sinf harfi"
+                      aria-label={tr('Sinf harfi', 'Буква класса')}
                       className="rounded-xl border border-[#ecebf3] bg-white px-3 py-2.5 text-sm font-semibold text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                     >
-                      <option value="">Harf</option>
+                      <option value="">{tr('Harf', 'Буква')}</option>
                       {'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((ch) => (
                         <option key={ch} value={ch}>
                           {ch}
@@ -943,17 +988,17 @@ export const WorkView: React.FC<WorkViewProps> = ({
 
                 <div>
                   <label className="mb-1.5 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                    Fan nomi
+                    {tr('Fan nomi', 'Предмет')}
                   </label>
                   <select
                     value={activeConfig.sub}
                     onChange={(e) => updateMetaField('sub', e.target.value)}
                     className="w-full rounded-xl border border-[#ecebf3] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                   >
-                    <option value="">Tanlang</option>
+                    <option value="">{tr('Tanlang', 'Выберите')}</option>
                     {subjectOptions.map((s) => (
                       <option key={s} value={s}>
-                        {s}
+                        {tSubject(s)}
                       </option>
                     ))}
                   </select>
@@ -961,7 +1006,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
 
                 <div>
                   <label className="mb-1.5 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                    Chorak
+                    {tr('Chorak', 'Четверть')}
                   </label>
                   <select
                     value={activeConfig.q}
@@ -970,7 +1015,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                   >
                     {QUARTERS.map((q) => (
                       <option key={q} value={q}>
-                        {q}
+                        {tQuarter(q)}
                       </option>
                     ))}
                   </select>
@@ -993,7 +1038,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
 
                     <div>
                       <label className="mb-1.5 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                        Guruh
+                        {tr('Guruh', 'Группа')}
                       </label>
                       <select
                         value={data.modes[mode as 'bsb' | 'chsb'].grp}
@@ -1002,7 +1047,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                       >
                         {GROUPS.map((g) => (
                           <option key={g} value={g}>
-                            {g}
+                            {tGroup(g)}
                           </option>
                         ))}
                       </select>
@@ -1021,15 +1066,22 @@ export const WorkView: React.FC<WorkViewProps> = ({
               </div>
               <div>
                 <h3 className="text-base font-bold text-[#16123a] dark:text-[#ecebff]">
-                  Tasdiqlash (imzolar)
+                  {tr('Tasdiqlash (imzolar)', 'Утверждение (подписи)')}
                 </h3>
                 <p className="text-xs text-[#8a87a6] dark:text-[#9d9abb]">
-                  PDF va Excel hujjat oxirida chiqadi
+                  {tr(
+                    'PDF va Excel hujjat oxirida chiqadi',
+                    'Отображаются в нижней части PDF и Excel'
+                  )}
                 </p>
               </div>
             </div>
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-              {["O'IBDO'", 'Metodbirlashma rahbari', "Fan o'qituvchisi"].map((label, idx) => (
+              {[
+                tr("O'IBDO'", 'Зам. директора (УВР)'),
+                tr('Metodbirlashma rahbari', 'Рук. методобъединения'),
+                tr("Fan o'qituvchisi", 'Учитель-предметник'),
+              ].map((label, idx) => (
                 <div key={label}>
                   <label className="mb-1.5 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
                     {label}
@@ -1045,7 +1097,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                         return { ...prev, sig };
                       });
                     }}
-                    placeholder="F.I.SH."
+                    placeholder={tr('F.I.SH.', 'Ф.И.О.')}
                     className="w-full rounded-xl border border-[#ecebf3] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                   />
                 </div>
@@ -1064,12 +1116,23 @@ export const WorkView: React.FC<WorkViewProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-[#16123a] dark:text-[#ecebff]">
-                {isChsb ? 'Savollar va baholash mezonlari (B · Q · M)' : 'Savollar va maksimal ballar'}
+                {isChsb
+                  ? tr(
+                      'Savollar va baholash mezonlari (B · Q · M)',
+                      'Вопросы и критерии оценивания (B · Q · M)'
+                    )
+                  : tr('Savollar va maksimal ballar', 'Вопросы и максимальные баллы')}
               </h3>
               <p className="text-xs text-[#8a87a6] dark:text-[#9d9abb]">
                 {isChsb
-                  ? 'Bilish, Qo‘llash va Mulohaza savollari soni hamda har bir savol balini belgilang'
-                  : 'BSB savollari soni (1–10) va har bir savolning eng yuqori balini kiriting'}
+                  ? tr(
+                      'Bilish, Qo‘llash va Mulohaza savollari soni hamda har bir savol balini belgilang',
+                      'Укажите количество вопросов (Знание, Применение, Рассуждение) и балл каждого'
+                    )
+                  : tr(
+                      'BSB savollari soni (1–10) va har bir savolning eng yuqori balini kiriting',
+                      'Введите количество вопросов СОР (1–10) и максимальный балл каждого'
+                    )}
               </p>
             </div>
           </div>
@@ -1078,14 +1141,14 @@ export const WorkView: React.FC<WorkViewProps> = ({
             <div className="space-y-5">
               <div>
                 <label className="mb-2 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                  Savollar soni
+                  {tr('Savollar soni', 'Количество вопросов')}
                 </label>
                 <div className="inline-flex items-center overflow-hidden rounded-xl border border-[#ecebf3] bg-[#f5f4fd] dark:border-[#2b2750] dark:bg-[#221e40]">
                   <button
                     type="button"
                     onClick={() => handleBsbQuestionCount(data.modes.bsb.n - 1)}
                     className="px-4 py-2 text-lg font-bold text-[#16123a] hover:bg-white dark:text-[#ecebff] dark:hover:bg-[#2b2750]"
-                    aria-label="Kamaytirish"
+                    aria-label={tr('Kamaytirish', 'Уменьшить')}
                   >
                     −
                   </button>
@@ -1104,7 +1167,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                     type="button"
                     onClick={() => handleBsbQuestionCount(data.modes.bsb.n + 1)}
                     className="px-4 py-2 text-lg font-bold text-[#16123a] hover:bg-white dark:text-[#ecebff] dark:hover:bg-[#2b2750]"
-                    aria-label="Ko'paytirish"
+                    aria-label={tr("Ko'paytirish", 'Увеличить')}
                   >
                     +
                   </button>
@@ -1118,7 +1181,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                     className="rounded-xl border border-[#ecebf3] bg-[#f5f4fd]/60 p-3 dark:border-[#2b2750] dark:bg-[#221e40]/60"
                   >
                     <label className="mb-1 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                      {i + 1}-savol (max ball)
+                      {i + 1}-{tr('savol (max ball)', 'вопрос (макс. балл)')}
                     </label>
                     <DecimalInput
                       value={data.modes.bsb.max[i] ?? 10}
@@ -1135,7 +1198,8 @@ export const WorkView: React.FC<WorkViewProps> = ({
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 {getChsbOrder(data).map((key, orderPos) => {
                   const info = LEVEL_INFO.find(([k]) => k === key)!;
-                  const [, name, color] = info;
+                  const [, , color] = info;
+                  const levelName = tLevel(key);
                   return (
                     <div
                       key={key}
@@ -1148,26 +1212,26 @@ export const WorkView: React.FC<WorkViewProps> = ({
                             style={{ backgroundColor: color }}
                           />
                           <h4 className="text-sm font-extrabold text-[#16123a] dark:text-[#ecebff]">
-                            {orderPos + 1}. {name} ({key})
+                            {orderPos + 1}. {levelName} ({key})
                           </h4>
                         </div>
                         <select
-                          aria-label={`${name} tartib o'rni`}
+                          aria-label={`${levelName} ${tr("tartib o'rni", 'порядок')}`}
                           value={orderPos}
                           onChange={(e) =>
                             handleChsbLevelOrderChange(key, parseInt(e.target.value, 10))
                           }
                           className="rounded-lg border border-[#ecebf3] bg-white px-2 py-1 text-xs font-bold text-[#4f46e5] outline-none dark:border-[#2b2750] dark:bg-[#18152f] dark:text-[#8079ff]"
                         >
-                          <option value={0}>1-o‘rin</option>
-                          <option value={1}>2-o‘rin</option>
-                          <option value={2}>3-o‘rin</option>
+                          <option value={0}>1-{tr('o‘rin', 'место')}</option>
+                          <option value={1}>2-{tr('o‘rin', 'место')}</option>
+                          <option value={2}>3-{tr('o‘rin', 'место')}</option>
                         </select>
                       </div>
                       <div className="grid grid-cols-2 gap-2.5">
                         <div>
                           <label className="mb-1 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                            Soni
+                            {tr('Soni', 'Кол-во')}
                           </label>
                           <select
                             value={data.modes.chsb.cnt[key]}
@@ -1185,7 +1249,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                         </div>
                         <div>
                           <label className="mb-1 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                            Savol bali
+                            {tr('Savol bali', 'Балл вопроса')}
                           </label>
                           <DecimalInput
                             value={data.modes.chsb.pts[key]}
@@ -1203,7 +1267,10 @@ export const WorkView: React.FC<WorkViewProps> = ({
               {/* Per-question level & ball customization */}
               <div>
                 <div className="mb-2 text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                  Har bir savolning darajasi (B/Q/M) va bali:
+                  {tr(
+                    'Har bir savolning darajasi (B/Q/M) va bali:',
+                    'Уровень (B/Q/M) и балл каждого вопроса:'
+                  )}
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-6">
                   {Array.from({ length: data.modes.chsb.n }, (_, i) => {
@@ -1216,11 +1283,11 @@ export const WorkView: React.FC<WorkViewProps> = ({
                       >
                         <div className="mb-1.5 flex items-center justify-between gap-1">
                           <span className="text-[11px] font-bold text-[#8a87a6]">
-                            {i + 1}-savol
+                            {i + 1}-{tr('savol', 'вопрос')}
                           </span>
                           <select
                             value={qLv}
-                            aria-label={`${i + 1}-savol darajasi`}
+                            aria-label={`${i + 1}-${tr('savol darajasi', 'уровень вопроса')}`}
                             onChange={(e) =>
                               handleChsbQuestionLevelChange(i, e.target.value as CognitiveLevel)
                             }
@@ -1236,7 +1303,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                           value={qMax}
                           minPositive
                           onCommit={(num) => handleChsbQuestionMaxChange(i, num)}
-                          aria-label={`${i + 1}-savol bali`}
+                          aria-label={`${i + 1}-${tr('savol bali', 'балл вопроса')}`}
                           className="w-full rounded-lg border border-[#ecebf3] bg-[#f5f4fd]/60 px-2 py-1 text-center font-mono text-xs font-bold tabular-nums text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                         />
                       </div>
@@ -1246,8 +1313,12 @@ export const WorkView: React.FC<WorkViewProps> = ({
               </div>
 
               <p className="text-xs font-medium text-[#5d5a78] dark:text-[#bbb8d6]">
-                Jami: <b>{data.modes.chsb.n} ta savol</b>, maksimal ball:{' '}
-                <b className="tabular-nums">{fmtMax(maxTotal)}</b>. Tartib:{' '}
+                {tr('Jami', 'Всего')}:{' '}
+                <b>
+                  {data.modes.chsb.n} {tr('ta savol', 'вопр.')}
+                </b>
+                , {tr('maksimal ball', 'макс. балл')}:{' '}
+                <b className="tabular-nums">{fmtMax(maxTotal)}</b>. {tr('Tartib', 'Порядок')}:{' '}
                 <b>{getChsbOrder(data).join(' → ')}</b>.
               </p>
             </div>
@@ -1255,10 +1326,10 @@ export const WorkView: React.FC<WorkViewProps> = ({
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f5f4fd] px-4 py-3 dark:bg-[#221e40]">
             <div className="text-sm font-semibold text-[#5d5a78] dark:text-[#bbb8d6]">
-              Umumiy maksimal ball:
+              {tr('Umumiy maksimal ball:', 'Общий максимальный балл:')}
             </div>
             <div className="tabular-nums text-lg font-extrabold text-[#4f46e5] dark:text-[#8079ff]">
-              {fmtMax(maxTotal)} ball
+              {fmtMax(maxTotal)} {tr('ball', 'б.')}
             </div>
           </div>
         </div>
@@ -1274,24 +1345,24 @@ export const WorkView: React.FC<WorkViewProps> = ({
               </div>
               <div>
                 <h3 className="text-base font-bold text-[#16123a] dark:text-[#ecebff]">
-                  O‘quvchilar ro‘yxati
+                  {tr('O‘quvchilar ro‘yxati', 'Список учеников')}
                 </h3>
                 <p className="text-xs text-[#8a87a6] dark:text-[#9d9abb]">
-                  {(isDiag ? 'Diagnostika' : mode.toUpperCase()) +
-                    ' bo‘limi ro‘yxati · ' +
-                    getClassName(data)}
+                  {(isDiag ? tr('Diagnostika', 'Диагностика') : mode.toUpperCase()) +
+                    tr(' bo‘limi ro‘yxati · ', ' — список раздела · ') +
+                    getClassName(data, lang)}
                 </p>
               </div>
             </div>
             <span className="tabular-nums text-sm font-extrabold text-emerald-600 dark:text-emerald-400">
-              {students.length} TA O‘QUVCHI
+              {students.length} {tr('TA O‘QUVCHI', 'УЧЕНИКОВ')}
             </span>
           </div>
 
           {/* Class switcher chips */}
           <div className="mb-4">
             <div className="mb-2 text-[11px] font-bold tracking-wider text-[#8a87a6]">
-              MENING SINFLARIM
+              {tr('MENING SINFLARIM', 'МОИ КЛАССЫ')}
             </div>
             <div className="flex flex-wrap gap-2">
               {sortedClasses.map((rec) => {
@@ -1307,13 +1378,13 @@ export const WorkView: React.FC<WorkViewProps> = ({
                         : 'border-[#ecebf3] bg-[#f5f4fd] text-[#16123a] hover:border-[#4f46e5]/40 dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]'
                     }`}
                   >
-                    <span>{getClassName(rec.data).replace(/ sinf$/i, '')}</span>
+                    <span>{getClassName(rec.data, lang).replace(/ (sinf|класс)$/i, '')}</span>
                     <span
                       className={`tabular-nums ${
                         isOpen ? 'text-white/80' : 'text-[#8a87a6]'
                       }`}
                     >
-                      {getModeStudentCount(rec.data, mode)} ta
+                      {getModeStudentCount(rec.data, mode)} {tr('ta', 'уч.')}
                     </span>
                     {isOpen && <Check className="h-3.5 w-3.5" />}
                   </button>
@@ -1325,7 +1396,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-[#cfcdea] px-3 py-1.5 text-xs font-bold text-[#4f46e5] hover:bg-indigo-50/50 dark:border-[#2b2750] dark:text-[#8079ff]"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Yangi sinf
+                {tr('Yangi sinf', 'Новый класс')}
               </button>
             </div>
           </div>
@@ -1336,7 +1407,10 @@ export const WorkView: React.FC<WorkViewProps> = ({
               <div className="max-h-72 space-y-1.5 overflow-y-auto rounded-xl border border-[#ecebf3] bg-[#f5f4fd]/50 p-3 dark:border-[#2b2750] dark:bg-[#221e40]/40">
                 {students.length === 0 ? (
                   <div className="py-8 text-center text-xs font-medium text-[#8a87a6]">
-                    Hali o‘quvchi yo‘q. Excel faylni tanlang, ro‘yxatni yozing yoki pastdan bittadan qo‘shing.
+                    {tr(
+                      'Hali o‘quvchi yo‘q. Excel faylni tanlang, ro‘yxatni yozing yoki pastdan bittadan qo‘shing.',
+                      'Учеников пока нет. Выберите файл Excel, вставьте список или добавьте по одному ниже.'
+                    )}
                   </div>
                 ) : (
                   students.map((s, i) => (
@@ -1353,7 +1427,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                       <button
                         type="button"
                         onClick={() => handleRemoveStudent(i)}
-                        title="Ro‘yxatdan olib tashlash"
+                        title={tr('Ro‘yxatdan olib tashlash', 'Удалить из списка')}
                         className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[#8a87a6] hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
                       >
                         <X className="h-3.5 w-3.5" />
@@ -1374,7 +1448,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                       handleAddSingleStudent();
                     }
                   }}
-                  placeholder="Yangi o‘quvchi: familiya va ism"
+                  placeholder={tr('Yangi o‘quvchi: familiya va ism', 'Новый ученик: фамилия и имя')}
                   maxLength={80}
                   className="flex-1 rounded-xl border border-[#ecebf3] bg-white px-3.5 py-2 text-sm font-medium text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                 />
@@ -1384,11 +1458,14 @@ export const WorkView: React.FC<WorkViewProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#f3f2fb] px-4 py-2 text-sm font-bold text-[#4f46e5] hover:bg-indigo-100 dark:bg-[#221e40] dark:text-[#8079ff]"
                 >
                   <Plus className="h-4 w-4" />
-                  Qo‘shish
+                  {tr('Qo‘shish', 'Добавить')}
                 </button>
               </div>
               <p className="text-xs text-[#8a87a6]">
-                BSB, CHSB va Diagnostikaning ro‘yxati alohida saqlanadi.
+                {tr(
+                  'BSB, CHSB va Diagnostikaning ro‘yxati alohida saqlanadi.',
+                  'Списки для BSB, CHSB и Диагностики сохраняются отдельно.'
+                )}
               </p>
             </div>
 
@@ -1401,16 +1478,16 @@ export const WorkView: React.FC<WorkViewProps> = ({
                   </div>
                   <div>
                     <div className="text-sm font-bold text-[#16123a] dark:text-[#ecebff]">
-                      Excel fayl tanlash
+                      {tr('Excel fayl tanlash', 'Выбрать файл Excel')}
                     </div>
                     <div className="text-xs text-[#8a87a6]">
-                      .xlsx, .xls yoki .csv — eMaktab jurnali
+                      {tr('.xlsx, .xls yoki .csv — eMaktab jurnali', '.xlsx, .xls или .csv — журнал eMaktab')}
                     </div>
                   </div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#4f46e5] px-3.5 py-2 text-xs font-bold text-white">
                   <Upload className="h-3.5 w-3.5" />
-                  Tanlash
+                  {tr('Tanlash', 'Выбрать')}
                 </span>
                 <input
                   ref={fileInputRef}
@@ -1423,13 +1500,16 @@ export const WorkView: React.FC<WorkViewProps> = ({
 
               <div>
                 <label className="mb-1.5 block text-xs font-bold text-[#5d5a78] dark:text-[#bbb8d6]">
-                  Yoki ro‘yxatni yozing / Excel ustunini nusxalab qo‘ying
+                  {tr(
+                    'Yoki ro‘yxatni yozing / Excel ustunini nusxalab qo‘ying',
+                    'Или введите список / вставьте столбец из Excel'
+                  )}
                 </label>
                 <textarea
                   rows={5}
                   value={bulkText}
                   onChange={(e) => setBulkText(e.target.value)}
-                  placeholder={'Azizov Anvar\nKarimova Madina'}
+                  placeholder={tr('Azizov Anvar\nKarimova Madina', 'Азизов Анвар\nКаримова Мадина')}
                   className="w-full rounded-xl border border-[#ecebf3] bg-white p-3 text-sm font-medium text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                 />
               </div>
@@ -1440,11 +1520,14 @@ export const WorkView: React.FC<WorkViewProps> = ({
                   onClick={() => handleSaveBulkNames()}
                   className="rounded-xl bg-[#4f46e5] px-4 py-2 text-sm font-bold text-white hover:bg-[#4338ca]"
                 >
-                  Ro‘yxatni saqlash
+                  {tr('Ro‘yxatni saqlash', 'Сохранить список')}
                 </button>
                 <span className="flex items-center gap-1.5 text-xs text-[#8a87a6]">
                   <Info className="h-3.5 w-3.5 shrink-0 text-[#4f46e5]" />
-                  Fan jurnalida BSB/CHSB ballari bo‘lsa, Diagnostikaga o‘zi tushadi.
+                  {tr(
+                    'Fan jurnalida BSB/CHSB ballari bo‘lsa, Diagnostikaga o‘zi tushadi.',
+                    'Если в журнале есть баллы BSB/CHSB, они автоматически попадут в Диагностику.'
+                  )}
                 </span>
               </div>
             </div>
@@ -1463,12 +1546,14 @@ export const WorkView: React.FC<WorkViewProps> = ({
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-[#16123a] dark:text-[#ecebff]">
-                    {isChsb ? 'To‘g‘ri javoblarni belgilang' : 'Ballarni kiriting'}
+                    {isChsb
+                      ? tr('To‘g‘ri javoblarni belgilang', 'Отметьте верные ответы')
+                      : tr('Ballarni kiriting', 'Введите баллы')}
                   </h3>
                   <p className="text-xs text-[#8a87a6] dark:text-[#9d9abb]">
                     {[
-                      (activeConfig.cls || '').replace(/[\s-]*sinf\s*$/i, ''),
-                      activeConfig.sub,
+                      (activeConfig.cls || '').replace(/[\s-]*(sinf|класс)\s*$/i, ''),
+                      activeConfig.sub ? tSubject(activeConfig.sub) : '',
                       `${mode.toUpperCase()} №${data.modes[mode as 'bsb' | 'chsb'].no || ''}`,
                     ]
                       .filter(Boolean)
@@ -1500,7 +1585,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                           : 'text-[#5d5a78] dark:text-[#9d9abb]'
                       }`}
                     >
-                      Ball kiritish
+                      {tr('Ball kiritish', 'Ввод баллов')}
                     </button>
                   </div>
                 )}
@@ -1516,7 +1601,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                     }`}
                   >
                     <Table2 className="h-3.5 w-3.5" />
-                    Jadval
+                    {tr('Jadval', 'Таблица')}
                   </button>
                   <button
                     type="button"
@@ -1528,7 +1613,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                     }`}
                   >
                     <UserRound className="h-3.5 w-3.5" />
-                    Bittadan
+                    {tr('Bittadan', 'По одному')}
                   </button>
                 </div>
               </div>
@@ -1538,7 +1623,8 @@ export const WorkView: React.FC<WorkViewProps> = ({
             {isChsb && (
               <div className="mb-4 grid grid-cols-1 gap-2.5 rounded-xl border border-[#ecebf3] bg-[#f5f4fd]/70 p-3 dark:border-[#2b2750] dark:bg-[#221e40]/60 md:grid-cols-3">
                 {getChsbOrder(data).map((key, orderPos) => {
-                  const [, name, color] = LEVEL_INFO.find(([k]) => k === key)!;
+                  const [, , color] = LEVEL_INFO.find(([k]) => k === key)!;
+                  const name = tLevel(key);
                   return (
                     <div
                       key={key}
@@ -1555,25 +1641,27 @@ export const WorkView: React.FC<WorkViewProps> = ({
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5">
                         <select
-                          aria-label={`${name} o'rni`}
+                          aria-label={`${name} ${tr("o'rni", 'порядок')}`}
                           value={orderPos}
                           onChange={(e) =>
                             handleChsbLevelOrderChange(key, parseInt(e.target.value, 10))
                           }
                           className="rounded-md border border-[#ecebf3] bg-[#f5f4fd] px-1.5 py-1 text-[11px] font-bold text-[#4f46e5] outline-none dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#8079ff]"
                         >
-                          <option value={0}>1-o‘rin</option>
-                          <option value={1}>2-o‘rin</option>
-                          <option value={2}>3-o‘rin</option>
+                          <option value={0}>1-{tr('o‘rin', 'место')}</option>
+                          <option value={1}>2-{tr('o‘rin', 'место')}</option>
+                          <option value={2}>3-{tr('o‘rin', 'место')}</option>
                         </select>
                         <DecimalInput
                           value={data.modes.chsb.pts[key]}
                           minPositive
                           onCommit={(num) => handleChsbLevelPts(key, num)}
-                          title={`${name} har bir savol bali`}
+                          title={`${name} ${tr('har bir savol bali', 'балл за каждый вопрос')}`}
                           className="w-14 rounded-md border border-[#ecebf3] bg-white px-1.5 py-1 text-center font-mono text-xs font-bold tabular-nums text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                         />
-                        <span className="text-[11px] font-semibold text-[#8a87a6]">b.</span>
+                        <span className="text-[11px] font-semibold text-[#8a87a6]">
+                          {tr('b.', 'б.')}
+                        </span>
                       </div>
                     </div>
                   );
@@ -1592,7 +1680,9 @@ export const WorkView: React.FC<WorkViewProps> = ({
                     className="inline-flex items-center gap-2 rounded-xl bg-[#4f46e5] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#4338ca] disabled:opacity-60"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    {busyExport === 'chsb-pdf' ? 'Tayyorlanmoqda...' : 'PDF (CHSB tahlil)'}
+                    {busyExport === 'chsb-pdf'
+                      ? tr('Tayyorlanmoqda...', 'Формируется...')
+                      : tr('PDF (CHSB tahlil)', 'PDF (анализ СОЧ)')}
                   </button>
                   <button
                     type="button"
@@ -1603,7 +1693,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                     className="inline-flex items-center gap-2 rounded-xl border border-[#ecebf3] bg-white px-3.5 py-2 text-xs font-bold text-[#16123a] hover:bg-[#f3f2fb] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                   >
                     <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-                    Excel (jadval)
+                    {tr('Excel (jadval)', 'Excel (таблица)')}
                   </button>
                   <button
                     type="button"
@@ -1614,7 +1704,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                     className="inline-flex items-center gap-2 rounded-xl border border-[#ecebf3] bg-white px-3.5 py-2 text-xs font-bold text-[#16123a] hover:bg-[#f3f2fb] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                   >
                     <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-                    Excel (tahlil)
+                    {tr('Excel (tahlil)', 'Excel (анализ)')}
                   </button>
                 </>
               ) : (
@@ -1628,7 +1718,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                     className="inline-flex items-center gap-2 rounded-xl border border-[#ecebf3] bg-white px-3.5 py-2 text-xs font-bold text-[#16123a] hover:bg-[#f3f2fb] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                   >
                     <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-                    Excel (jadval)
+                    {tr('Excel (jadval)', 'Excel (таблица)')}
                   </button>
                   <button
                     type="button"
@@ -1639,7 +1729,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                     className="inline-flex items-center gap-2 rounded-xl border border-[#ecebf3] bg-white px-3.5 py-2 text-xs font-bold text-[#16123a] hover:bg-[#f3f2fb] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                   >
                     <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-                    Excel (tahlil)
+                    {tr('Excel (tahlil)', 'Excel (анализ)')}
                   </button>
                   <button
                     type="button"
@@ -1648,7 +1738,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                     className="inline-flex items-center gap-2 rounded-xl bg-[#4f46e5] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#4338ca] disabled:opacity-60"
                   >
                     <FileText className="h-3.5 w-3.5" />
-                    PDF (jadval)
+                    {tr('PDF (jadval)', 'PDF (таблица)')}
                   </button>
                   <button
                     type="button"
@@ -1657,7 +1747,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                     className="inline-flex items-center gap-2 rounded-xl bg-[#fde047] px-3.5 py-2 text-xs font-extrabold text-[#16123a] hover:bg-amber-300 disabled:opacity-60"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    PDF (tahlil)
+                    {tr('PDF (tahlil)', 'PDF (анализ)')}
                   </button>
                 </>
               )}
@@ -1668,7 +1758,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
               >
                 <BookmarkCheck className="h-3.5 w-3.5" />
-                Sinf tarixiga saqlash
+                {tr('Sinf tarixiga saqlash', 'Сохранить в историю')}
               </button>
 
               <div className="ml-auto flex items-center gap-2">
@@ -1676,7 +1766,10 @@ export const WorkView: React.FC<WorkViewProps> = ({
                   type="button"
                   onClick={() =>
                     onAskConfirm(
-                      `Joriy (${mode.toUpperCase()}) barcha ballar tozalansinmi?`,
+                      tr(
+                        `Joriy (${mode.toUpperCase()}) barcha ballar tozalansinmi?`,
+                        `Очистить все баллы для текущего (${mode.toUpperCase()})?`
+                      ),
                       () => {
                         onUpdateData((prev) => {
                           const next = structuredClone(prev);
@@ -1686,7 +1779,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                           });
                           return next;
                         });
-                        onToast('Ballar tozalandi');
+                        onToast(tr('Ballar tozalandi', 'Баллы очищены'));
                       },
                       true
                     )
@@ -1694,20 +1787,23 @@ export const WorkView: React.FC<WorkViewProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[#ecebf3] px-3 py-2 text-xs font-semibold text-[#5d5a78] hover:bg-[#f3f2fb] dark:border-[#2b2750] dark:text-[#bbb8d6]"
                 >
                   <Eraser className="h-3.5 w-3.5" />
-                  Ballarni tozalash
+                  {tr('Ballarni tozalash', 'Очистить баллы')}
                 </button>
                 <button
                   type="button"
                   onClick={() =>
                     onAskConfirm(
-                      `Faqat shu (${mode.toUpperCase()}) bo'limdagi barcha o'quvchilar va ularning ballari o'chirilsinmi?`,
+                      tr(
+                        `Faqat shu (${mode.toUpperCase()}) bo'limdagi barcha o'quvchilar va ularning ballari o'chirilsinmi?`,
+                        `Удалить всех учеников и баллы только в этом разделе (${mode.toUpperCase()})?`
+                      ),
                       () => {
                         onUpdateData((prev) => {
                           const next = structuredClone(prev);
                           next.lists[mode as 'bsb' | 'chsb'] = [];
                           return next;
                         });
-                        onToast('Jadval tozalandi');
+                        onToast(tr('Jadval tozalandi', 'Таблица очищена'));
                       },
                       true
                     )
@@ -1715,7 +1811,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900/50 dark:text-rose-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Jadvalni tozalash
+                  {tr('Jadvalni tozalash', 'Очистить таблицу')}
                 </button>
               </div>
             </div>
@@ -1724,7 +1820,10 @@ export const WorkView: React.FC<WorkViewProps> = ({
             {students.length === 0 ? (
               <div className="py-10 text-center">
                 <p className="mb-3 text-sm font-medium text-[#8a87a6]">
-                  O‘quvchilar ro‘yxati bo‘sh. Avval o‘quvchilarni qo‘shing.
+                  {tr(
+                    'O‘quvchilar ro‘yxati bo‘sh. Avval o‘quvchilarni qo‘shing.',
+                    'Список учеников пуст. Сначала добавьте учеников.'
+                  )}
                 </p>
                 <button
                   type="button"
@@ -1732,7 +1831,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                   className="inline-flex items-center gap-2 rounded-xl bg-[#4f46e5] px-4 py-2 text-xs font-bold text-white"
                 >
                   <Users className="h-4 w-4" />
-                  O‘quvchilar qadamiga o‘tish
+                  {tr('O‘quvchilar qadamiga o‘tish', 'Перейти к списку учеников')}
                 </button>
               </div>
             ) : effectiveOneMode ? (
@@ -1790,20 +1889,18 @@ export const WorkView: React.FC<WorkViewProps> = ({
                               <React.Fragment key={qi}>
                                 {showGroupHead && (
                                   <div
-                                    className="pt-2 text-xs font-extrabold tracking-wider"
+                                    className="pt-2 text-xs font-extrabold tracking-wider uppercase"
                                     style={{ color: LEVEL_COLORS[lv] }}
                                   >
-                                    {lv === 'B'
-                                      ? 'BILISH'
-                                      : lv === 'Q'
-                                        ? 'QO‘LLASH'
-                                        : 'MULOHAZA'}
+                                    {tLevel(lv)}
                                   </div>
                                 )}
                                 <div className="rounded-xl border border-[#ecebf3] px-4 py-2.5 dark:border-[#2b2750]">
                                   <div className="flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2 text-sm font-bold text-[#16123a] dark:text-[#ecebff]">
-                                      <span>{qi + 1}-savol</span>
+                                      <span>
+                                        {qi + 1}-{tr('savol', 'вопрос')}
+                                      </span>
                                       <span
                                         className="text-xs font-extrabold"
                                         style={{ color: LEVEL_COLORS[lv] }}
@@ -1811,7 +1908,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                                         {lv}
                                       </span>
                                       <span className="text-xs font-medium text-[#8a87a6]">
-                                        (max {fmtMax(qMax)} ball)
+                                        ({tr('max', 'макс.')} {fmtMax(qMax)} {tr('ball', 'б.')})
                                       </span>
                                     </div>
                                     {!isPointsMode && (
@@ -1851,12 +1948,12 @@ export const WorkView: React.FC<WorkViewProps> = ({
                                           max={qMax}
                                           onCommit={(num) => handleChsbScoreNum(r, qi, num)}
                                           onEmpty={() => handleChsbScoreEmpty(r, qi)}
-                                          aria-label={`${qi + 1}-savol bali`}
+                                          aria-label={`${qi + 1}-${tr('savol bali', 'балл вопроса')}`}
                                           placeholder="0.0"
                                           className="w-28 rounded-lg border border-[#ecebf3] bg-white px-3 py-1.5 font-mono text-sm font-bold tabular-nums text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
                                         />
                                         <span className="text-xs font-medium text-[#8a87a6]">
-                                          masalan: 2.4
+                                          {tr('masalan: 2.4', 'например: 2.4')}
                                         </span>
                                       </div>
                                       {Number.isInteger(qMax) && qMax >= 0 && qMax <= 12 && (
@@ -1892,9 +1989,11 @@ export const WorkView: React.FC<WorkViewProps> = ({
                             >
                               <div className="mb-2 flex items-center justify-between text-xs font-bold">
                                 <span className="text-[#16123a] dark:text-[#ecebff]">
-                                  {qi + 1}-savol
+                                  {qi + 1}-{tr('savol', 'вопрос')}
                                 </span>
-                                <span className="text-[#8a87a6]">max {fmtMax(qMax)}</span>
+                                <span className="text-[#8a87a6]">
+                                  {tr('max', 'макс.')} {fmtMax(qMax)}
+                                </span>
                               </div>
                               <div className="space-y-2">
                                 <DecimalInput
@@ -1930,7 +2029,9 @@ export const WorkView: React.FC<WorkViewProps> = ({
 
                       <div className="flex items-center justify-between rounded-xl bg-[#f5f4fd] p-4 dark:bg-[#221e40]">
                         <div>
-                          <div className="text-[11px] font-bold text-[#8a87a6]">JAMI NATIJA</div>
+                          <div className="text-[11px] font-bold text-[#8a87a6]">
+                            {tr('JAMI NATIJA', 'ОБЩИЙ РЕЗУЛЬТАТ')}
+                          </div>
                           <div className="tabular-nums text-xl font-extrabold text-[#16123a] dark:text-[#ecebff]">
                             {fmt1(tot)} / {fmtMax(maxTotal)}{' '}
                             <span className="text-sm font-bold text-[#4f46e5] dark:text-[#8079ff]">
@@ -1944,7 +2045,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                             onClick={() => setCurrentOneIdx(r + 1)}
                             className="inline-flex items-center gap-1.5 rounded-xl bg-[#4f46e5] px-4 py-2 text-sm font-bold text-white"
                           >
-                            Keyingi
+                            {tr('Keyingi', 'Следующий')}
                             <ChevronRight className="h-4 w-4" />
                           </button>
                         ) : (
@@ -1954,7 +2055,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                             className="inline-flex items-center gap-1.5 rounded-xl bg-[#fde047] px-4 py-2 text-sm font-extrabold text-[#16123a]"
                           >
                             <Check className="h-4 w-4" />
-                            Jadvalni ko‘rish
+                            {tr('Jadvalni ko‘rish', 'Открыть таблицу')}
                           </button>
                         )}
                       </div>
@@ -1977,7 +2078,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                             className="border-b border-r border-[#ecebf3] px-1 py-1 text-center dark:border-[#2b2750]"
                             style={{ color: LEVEL_COLORS[g.l] }}
                           >
-                            {g.l === 'B' ? 'Bilish' : g.l === 'Q' ? "Qo'llash" : 'Mulohaza'} ({fmtMax(g.max)} b.)
+                            {tLevel(g.l)} ({fmtMax(g.max)} {tr('b.', 'б.')})
                           </th>
                         ))}
                         <th colSpan={3} className="border-b border-[#ecebf3] px-1 py-1 dark:border-[#2b2750]" />
@@ -1998,9 +2099,9 @@ export const WorkView: React.FC<WorkViewProps> = ({
                       >
                         <div
                           className={isChsb ? 'max-w-[205px] truncate' : 'truncate'}
-                          title="O‘quvchi F.I.SH."
+                          title={tr('O‘quvchi F.I.SH.', 'Ф.И.О. ученика')}
                         >
-                          O‘quvchi F.I.SH.
+                          {tr('O‘quvchi F.I.SH.', 'Ф.И.О. ученика')}
                         </div>
                       </th>
                       {Array.from({ length: data.modes[mode as 'bsb' | 'chsb'].n }, (_, i) => {
@@ -2016,14 +2117,14 @@ export const WorkView: React.FC<WorkViewProps> = ({
                               <div className="flex flex-col items-center gap-0.5">
                                 <div
                                   className="inline-flex h-[18px] min-w-[22px] items-center justify-center rounded bg-[#e8e6f8] px-1 text-[10px] font-extrabold leading-none text-[#16123a] dark:bg-[#2d2856] dark:text-[#ecebff]"
-                                  title={`${i + 1}-savol`}
+                                  title={`${i + 1}-${tr('savol', 'вопрос')}`}
                                 >
                                   {i + 1}
                                 </div>
                                 <select
                                   value={data.modes.chsb.lv[i] || 'B'}
-                                  aria-label={`${i + 1}-savol darajasi`}
-                                  title="Darajani tanlang (B / Q / M)"
+                                  aria-label={`${i + 1}-${tr('savol darajasi', 'уровень вопроса')}`}
+                                  title={tr('Darajani tanlang (B / Q / M)', 'Выберите уровень (B / Q / M)')}
                                   onChange={(e) =>
                                     handleChsbQuestionLevelChange(
                                       i,
@@ -2043,14 +2144,16 @@ export const WorkView: React.FC<WorkViewProps> = ({
                                   value={qMax}
                                   minPositive
                                   onCommit={(num) => handleChsbQuestionMaxChange(i, num)}
-                                  aria-label={`${i + 1}-savol maksimal bali`}
-                                  title={`${i + 1}-savol maksimal bali`}
+                                  aria-label={`${i + 1}-${tr('savol maksimal bali', 'макс. балл вопроса')}`}
+                                  title={`${i + 1}-${tr('savol maksimal bali', 'макс. балл вопроса')}`}
                                   className="h-[22px] w-[34px] rounded border border-[#dcd9ec] bg-white px-0.5 text-center font-mono text-[10.5px] font-bold tabular-nums text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#342f61] dark:bg-[#18152f] dark:text-[#ecebff]"
                                 />
                               </div>
                             ) : (
                               <>
-                                <div>{i + 1}-savol</div>
+                                <div>
+                                  {i + 1}-{tr('savol', 'вопрос')}
+                                </div>
                                 <DecimalInput
                                   value={data.modes.bsb.max[i] ?? 10}
                                   minPositive
@@ -2067,9 +2170,9 @@ export const WorkView: React.FC<WorkViewProps> = ({
                           isChsb ? 'min-w-[44px] px-1 py-1.5 text-[11px]' : 'min-w-[74px] px-2 py-2'
                         }`}
                       >
-                        <div>JAMI</div>
+                        <div>{tr('JAMI', 'ИТОГО')}</div>
                         <div className="font-mono text-[10px] font-semibold text-[#8a87a6]">
-                          {isChsb ? fmtMax(maxTotal) : `max ${fmtMax(maxTotal)}`}
+                          {isChsb ? fmtMax(maxTotal) : `${tr('max', 'макс')} ${fmtMax(maxTotal)}`}
                         </div>
                       </th>
                       <th
@@ -2077,7 +2180,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                           isChsb ? 'min-w-[42px] px-1 py-1.5 text-[11px]' : 'min-w-[74px] px-2 py-2'
                         }`}
                       >
-                        FOIZ
+                        {tr('FOIZ', 'ПРОЦ.')}
                       </th>
                       <th
                         className={`border-b border-[#ecebf3] text-center dark:border-[#2b2750] ${
@@ -2222,7 +2325,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                               isChsb ? 'px-2 py-1.5 text-[11px]' : 'px-3 py-2 text-xs'
                             }`}
                           >
-                            USTUN BO‘YICHA O‘ZLASHTIRISH (%):
+                            {tr('USTUN BO‘YICHA O‘ZLASHTIRISH (%):', 'УСПЕВАЕМОСТЬ ПО ЗАДАНИЮ (%):')}
                           </td>
                           {summaryStats.avgCol.map((avg, i) => {
                             const qMax = getQuestionMax(data, mode as 'bsb' | 'chsb', i);
@@ -2260,7 +2363,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                               isChsb ? 'px-2 py-1.5 text-[11px]' : 'px-3 py-2 text-xs'
                             }`}
                           >
-                            O‘RTACHA BALL:
+                            {tr('O‘RTACHA BALL:', 'СРЕДНИЙ БАЛЛ:')}
                           </td>
                           {summaryStats.avgCol.map((avg, i) => (
                             <td
@@ -2300,9 +2403,12 @@ export const WorkView: React.FC<WorkViewProps> = ({
               <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs font-medium text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                 <div>
-                  <b>Diqqat:</b> {summaryStats.lowStudents.length} nafar o‘quvchi{' '}
-                  {data.th[2]}% dan past natija ko‘rsatgan (
-                  {summaryStats.lowStudents.map((l) => `${l.name} — ${l.pct}%`).join(', ')}).
+                  <b>{tr('Diqqat:', 'Внимание:')}</b>{' '}
+                  {tr(
+                    `${summaryStats.lowStudents.length} nafar o‘quvchi ${data.th[2]}% dan past natija ko‘rsatgan`,
+                    `${summaryStats.lowStudents.length} уч. набрали ниже ${data.th[2]}%`
+                  )}{' '}
+                  ({summaryStats.lowStudents.map((l) => `${l.name} — ${l.pct}%`).join(', ')}).
                 </div>
               </div>
             )}
@@ -2314,19 +2420,25 @@ export const WorkView: React.FC<WorkViewProps> = ({
                   <div className="tabular-nums text-lg font-extrabold text-[#16123a] dark:text-[#ecebff]">
                     {students.length}
                   </div>
-                  <div className="text-[11px] font-semibold text-[#8a87a6]">O‘quvchi</div>
+                  <div className="text-[11px] font-semibold text-[#8a87a6]">
+                    {tr('O‘quvchi', 'Учеников')}
+                  </div>
                 </div>
                 <div className="rounded-xl bg-[#f5f4fd] p-3 text-center dark:bg-[#221e40]">
                   <div className="tabular-nums text-lg font-extrabold text-[#16123a] dark:text-[#ecebff]">
                     {fmt1(summaryStats.avgTotal)}
                   </div>
-                  <div className="text-[11px] font-semibold text-[#8a87a6]">O‘rtacha ball</div>
+                  <div className="text-[11px] font-semibold text-[#8a87a6]">
+                    {tr('O‘rtacha ball', 'Средний балл')}
+                  </div>
                 </div>
                 <div className="rounded-xl bg-[#f5f4fd] p-3 text-center dark:bg-[#221e40]">
                   <div className="tabular-nums text-lg font-extrabold text-[#4f46e5] dark:text-[#8079ff]">
                     {fmt1(maxTotal ? (summaryStats.avgTotal / maxTotal) * 100 : 0)}%
                   </div>
-                  <div className="text-[11px] font-semibold text-[#8a87a6]">O‘rtacha foiz</div>
+                  <div className="text-[11px] font-semibold text-[#8a87a6]">
+                    {tr('O‘rtacha foiz', 'Средний %')}
+                  </div>
                 </div>
                 <div className="rounded-xl bg-[#f5f4fd] p-3 text-center dark:bg-[#221e40]">
                   <div className="tabular-nums text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
@@ -2339,7 +2451,9 @@ export const WorkView: React.FC<WorkViewProps> = ({
                     )}
                     %
                   </div>
-                  <div className="text-[11px] font-semibold text-[#8a87a6]">O‘zlashtirish</div>
+                  <div className="text-[11px] font-semibold text-[#8a87a6]">
+                    {tr('O‘zlashtirish', 'Успеваемость')}
+                  </div>
                 </div>
                 <div className="rounded-xl bg-[#f5f4fd] p-3 text-center dark:bg-[#221e40]">
                   <div className="tabular-nums text-lg font-extrabold text-emerald-600 dark:text-emerald-400">
@@ -2350,7 +2464,9 @@ export const WorkView: React.FC<WorkViewProps> = ({
                     )}
                     %
                   </div>
-                  <div className="text-[11px] font-semibold text-[#8a87a6]">Sifat</div>
+                  <div className="text-[11px] font-semibold text-[#8a87a6]">
+                    {tr('Sifat', 'Качество')}
+                  </div>
                 </div>
                 <div className="rounded-xl bg-[#f5f4fd] p-3 text-center dark:bg-[#221e40]">
                   <div className="tabular-nums text-sm font-extrabold text-[#16123a] dark:text-[#ecebff]">
@@ -2363,8 +2479,10 @@ export const WorkView: React.FC<WorkViewProps> = ({
             )}
 
             <p className="mt-3 text-xs text-[#8a87a6]">
-              Baho chegarasi: «5» — {data.th[0]}% dan, «4» — {data.th[1]}% dan, «3» —{' '}
-              {data.th[2]}% dan, qolgani «2».
+              {tr(
+                `Baho chegarasi: «5» — ${data.th[0]}% dan, «4» — ${data.th[1]}% dan, «3» — ${data.th[2]}% dan, qolgani «2».`,
+                `Пороги оценок: «5» — от ${data.th[0]}%, «4» — от ${data.th[1]}%, «3» — от ${data.th[2]}%, ниже — «2».`
+              )}
             </p>
           </div>
 
@@ -2374,10 +2492,13 @@ export const WorkView: React.FC<WorkViewProps> = ({
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-base font-bold text-[#16123a] dark:text-[#ecebff]">
-                    Xulosa matni
+                    {tr('Xulosa matni', 'Текст вывода')}
                   </h3>
                   <p className="text-xs text-[#8a87a6]">
-                    PDF hisobot uchun · Bo‘sh qoldirsangiz natijalarga qarab avtomatik yoziladi
+                    {tr(
+                      'PDF hisobot uchun · Bo‘sh qoldirsangiz natijalarga qarab avtomatik yoziladi',
+                      'Для PDF отчёта · Если оставить пустым, текст сформируется автоматически'
+                    )}
                   </p>
                 </div>
                 <button
@@ -2385,7 +2506,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                   onClick={() => updateMetaField('note', generateChsbAutoNote(data))}
                   className="rounded-xl border border-[#ecebf3] px-3 py-1.5 text-xs font-bold text-[#4f46e5] hover:bg-[#f5f4fd] dark:border-[#2b2750] dark:text-[#8079ff]"
                 >
-                  Avtomatik to‘ldirish
+                  {tr('Avtomatik to‘ldirish', 'Заполнить автоматически')}
                 </button>
               </div>
               <textarea
@@ -2394,7 +2515,10 @@ export const WorkView: React.FC<WorkViewProps> = ({
                 onChange={(e) => updateMetaField('note', e.target.value)}
                 placeholder={
                   generateChsbAutoNote(data) ||
-                  'Bo‘sh qoldirsangiz, tahlil matni natijalarga qarab avtomatik yoziladi'
+                  tr(
+                    'Bo‘sh qoldirsangiz, tahlil matni natijalarga qarab avtomatik yoziladi',
+                    'Если оставить пустым, текст анализа сформируется автоматически'
+                  )
                 }
                 className="w-full rounded-xl border border-[#ecebf3] bg-white p-3 text-sm text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
               />
@@ -2410,10 +2534,17 @@ export const WorkView: React.FC<WorkViewProps> = ({
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-[#16123a] dark:text-[#ecebff]">
-                    {getClassName(data)} — saqlangan {mode.toUpperCase()} tarixi
+                    {getClassName(data, lang)} —{' '}
+                    {tr(
+                      `saqlangan ${mode.toUpperCase()} tarixi`,
+                      `сохранённая история ${mode.toUpperCase()}`
+                    )}
                   </h3>
                   <p className="text-xs text-[#8a87a6]">
-                    Saqlangan yoki eksport qilingan nazorat ishlari sinf tarixida turadi
+                    {tr(
+                      'Saqlangan yoki eksport qilingan nazorat ishlari sinf tarixida turadi',
+                      'Сохранённые или экспортированные работы хранятся в истории класса'
+                    )}
                   </p>
                 </div>
               </div>
@@ -2422,13 +2553,16 @@ export const WorkView: React.FC<WorkViewProps> = ({
                 onClick={onOpenHistory}
                 className="rounded-xl bg-[#f5f4fd] px-3 py-1.5 text-xs font-bold text-[#4f46e5] hover:bg-indigo-100 dark:bg-[#221e40] dark:text-[#8079ff]"
               >
-                Barcha tarix ({(data.history || []).length})
+                {tr('Barcha tarix', 'Вся история')} ({(data.history || []).length})
               </button>
             </div>
 
             {classHistory.length === 0 ? (
               <p className="text-xs text-[#8a87a6]">
-                Hozircha bu sinfda saqlangan {mode.toUpperCase()} yo‘q. Yuqoridagi «Sinf tarixiga saqlash» tugmasini bosing yoki PDF/Excel yuklab oling.
+                {tr(
+                  `Hozircha bu sinfda saqlangan ${mode.toUpperCase()} yo‘q. Yuqoridagi «Sinf tarixiga saqlash» tugmasini bosing yoki PDF/Excel yuklab oling.`,
+                  `Пока в этом классе нет сохранённых ${mode.toUpperCase()}. Нажмите «Сохранить в историю» выше или скачайте PDF/Excel.`
+                )}
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -2443,10 +2577,12 @@ export const WorkView: React.FC<WorkViewProps> = ({
                       {entry.title}
                     </div>
                     <div className="mt-0.5 text-[11px] text-[#8a87a6]">
-                      {entry.quarter} · {entry.date} · {entry.studentCount} o‘quvchi
+                      {tQuarter(entry.quarter)} · {entry.date} · {entry.studentCount}{' '}
+                      {tr('o‘quvchi', 'уч.')}
                     </div>
                     <div className="mt-1 tabular-nums text-[11px] font-bold text-[#4f46e5] dark:text-[#8079ff]">
-                      O‘rtacha: {entry.avgPercent}% · Sifat: {entry.sifatPercent}%
+                      {tr('O‘rtacha', 'Средний')}: {entry.avgPercent}% ·{' '}
+                      {tr('Sifat', 'Качество')}: {entry.sifatPercent}%
                     </div>
                   </button>
                 ))}
@@ -2467,10 +2603,13 @@ export const WorkView: React.FC<WorkViewProps> = ({
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-[#16123a] dark:text-[#ecebff]">
-                    Diagnostika jadvali
+                    {tr('Diagnostika jadvali', 'Таблица диагностики')}
                   </h3>
                   <p className="text-xs text-[#8a87a6]">
-                    BSB va CHSB natijalari bitta jadvalda va diagrammada
+                    {tr(
+                      'BSB va CHSB natijalari bitta jadvalda va diagrammada',
+                      'Результаты BSB и CHSB в одной таблице и диаграмме'
+                    )}
                   </p>
                 </div>
               </div>
@@ -2484,7 +2623,9 @@ export const WorkView: React.FC<WorkViewProps> = ({
                 className="inline-flex items-center gap-2 rounded-xl bg-[#4f46e5] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#4338ca] disabled:opacity-60"
               >
                 <Download className="h-3.5 w-3.5" />
-                {busyExport === 'dg-pdf' ? 'Tayyorlanmoqda...' : 'PDF (Diagnostika)'}
+                {busyExport === 'dg-pdf'
+                  ? tr('Tayyorlanmoqda...', 'Формируется...')
+                  : tr('PDF (Diagnostika)', 'PDF (Диагностика)')}
               </button>
               <button
                 type="button"
@@ -2493,13 +2634,13 @@ export const WorkView: React.FC<WorkViewProps> = ({
                 className="inline-flex items-center gap-2 rounded-xl border border-[#ecebf3] bg-white px-3.5 py-2 text-xs font-bold text-[#16123a] hover:bg-[#f3f2fb] dark:border-[#2b2750] dark:bg-[#221e40] dark:text-[#ecebff]"
               >
                 <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-                Excel (jadval)
+                {tr('Excel (jadval)', 'Excel (таблица)')}
               </button>
               <button
                 type="button"
                 onClick={() => {
                   if (data.modes.dg.cols.length >= 6) {
-                    onToast('Ko‘pi bilan 6 ta ustun');
+                    onToast(tr('Ko‘pi bilan 6 ta ustun', 'Не более 6 столбцов'));
                     return;
                   }
                   onUpdateData((prev) => {
@@ -2517,7 +2658,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#f3f2fb] px-3.5 py-2 text-xs font-bold text-[#4f46e5] hover:bg-indigo-100 dark:bg-[#221e40] dark:text-[#8079ff]"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Ustun qo‘shish
+                {tr('Ustun qo‘shish', 'Добавить столбец')}
               </button>
 
               <div className="ml-auto flex items-center gap-2">
@@ -2525,14 +2666,17 @@ export const WorkView: React.FC<WorkViewProps> = ({
                   type="button"
                   onClick={() =>
                     onAskConfirm(
-                      'Diagnostikadagi barcha ballar tozalansinmi?',
+                      tr(
+                        'Diagnostikadagi barcha ballar tozalansinmi?',
+                        'Очистить все баллы в Диагностике?'
+                      ),
                       () => {
                         onUpdateData((prev) => {
                           const next = structuredClone(prev);
                           next.modes.dg.cols.forEach((c) => (c.v = {}));
                           return next;
                         });
-                        onToast('Ballar tozalandi');
+                        onToast(tr('Ballar tozalandi', 'Баллы очищены'));
                       },
                       true
                     )
@@ -2540,13 +2684,16 @@ export const WorkView: React.FC<WorkViewProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[#ecebf3] px-3 py-2 text-xs font-semibold text-[#5d5a78] hover:bg-[#f3f2fb] dark:border-[#2b2750] dark:text-[#bbb8d6]"
                 >
                   <Eraser className="h-3.5 w-3.5" />
-                  Ballarni tozalash
+                  {tr('Ballarni tozalash', 'Очистить баллы')}
                 </button>
                 <button
                   type="button"
                   onClick={() =>
                     onAskConfirm(
-                      'Diagnostikadagi barcha o‘quvchilar, ustunlar va ballar o‘chirilsinmi?',
+                      tr(
+                        'Diagnostikadagi barcha o‘quvchilar, ustunlar va ballar o‘chirilsinmi?',
+                        'Удалить всех учеников, столбцы и баллы в Диагностике?'
+                      ),
                       () => {
                         onUpdateData((prev) => {
                           const next = structuredClone(prev);
@@ -2554,7 +2701,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                           next.modes.dg.cols = [];
                           return next;
                         });
-                        onToast('Jadval tozalandi');
+                        onToast(tr('Jadval tozalandi', 'Таблица очищена'));
                       },
                       true
                     )
@@ -2562,7 +2709,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900/50 dark:text-rose-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Jadvalni tozalash
+                  {tr('Jadvalni tozalash', 'Очистить таблицу')}
                 </button>
               </div>
             </div>
@@ -2570,8 +2717,10 @@ export const WorkView: React.FC<WorkViewProps> = ({
             <div className="mb-4 flex items-start gap-2 rounded-xl bg-[#f5f4fd] p-3 text-xs text-[#5d5a78] dark:bg-[#221e40] dark:text-[#bbb8d6]">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#4f46e5]" />
               <span>
-                Har ustunda: nom (BSB-1, BSB-2, CHSB…), sana (masalan 27.09) va maksimal ball.
-                «⬇ olish» tugmasi joriy BSB yoki CHSB natijalarini shu ustunga yuklaydi.
+                {tr(
+                  'Har ustunda: nom (BSB-1, BSB-2, CHSB…), sana (masalan 27.09) va maksimal ball. «⬇ olish» tugmasi joriy BSB yoki CHSB natijalarini shu ustunga yuklaydi.',
+                  'В каждом столбце: название (BSB-1, BSB-2, CHSB…), дата (например 27.09) и макс. балл. Кнопка «⬇ взять» загружает текущие результаты BSB или CHSB.'
+                )}
               </span>
             </div>
 
@@ -2583,11 +2732,11 @@ export const WorkView: React.FC<WorkViewProps> = ({
                       №
                     </th>
                     <th className="min-w-[200px] border-b border-r border-[#ecebf3] px-3 py-2 text-left dark:border-[#2b2750]">
-                      <div>O‘QUVCHI F.I.SH.</div>
+                      <div>{tr('O‘QUVCHI F.I.SH.', 'Ф.И.О. УЧЕНИКА')}</div>
                       <div className="mt-1 space-y-1 text-[10px] font-semibold text-[#8a87a6]">
-                        <div>Nomi</div>
-                        <div>Sana</div>
-                        <div>Max ball</div>
+                        <div>{tr('Nomi', 'Название')}</div>
+                        <div>{tr('Sana', 'Дата')}</div>
+                        <div>{tr('Max ball', 'Макс. балл')}</div>
                       </div>
                     </th>
                     {data.modes.dg.cols.map((c, ci) => (
@@ -2645,13 +2794,16 @@ export const WorkView: React.FC<WorkViewProps> = ({
                               onClick={() => handleDiagImportFromMode(ci)}
                               className="text-[11px] font-bold text-[#4f46e5] hover:underline dark:text-[#8079ff]"
                             >
-                              ⬇ olish
+                              {tr('⬇ olish', '⬇ взять')}
                             </button>
                             <button
                               type="button"
                               onClick={() =>
                                 onAskConfirm(
-                                  `«${c.name || 'Ustun'}» ustuni o‘chirilsinmi?`,
+                                  tr(
+                                    `«${c.name || 'Ustun'}» ustuni o‘chirilsinmi?`,
+                                    `Удалить столбец «${c.name || 'Столбец'}»?`
+                                  ),
                                   () => {
                                     onUpdateData((prev) => {
                                       const next = structuredClone(prev);
@@ -2662,7 +2814,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                                   true
                                 )
                               }
-                              title="Ustunni o'chirish"
+                              title={tr("Ustunni o'chirish", 'Удалить столбец')}
                               className="text-[#8a87a6] hover:text-rose-600"
                             >
                               ✕
@@ -2672,7 +2824,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                       </th>
                     ))}
                     <th className="w-16 border-b border-r border-[#ecebf3] p-2 text-center dark:border-[#2b2750]">
-                      JAMI
+                      {tr('JAMI', 'ИТОГО')}
                     </th>
                     <th className="w-10 border-b border-[#ecebf3] p-2 text-center dark:border-[#2b2750]" />
                   </tr>
@@ -2684,7 +2836,10 @@ export const WorkView: React.FC<WorkViewProps> = ({
                         colSpan={data.modes.dg.cols.length + 4}
                         className="py-8 text-center text-xs font-medium text-[#8a87a6]"
                       >
-                        O‘quvchilar yo‘q. Yuqoridagi «O‘quvchilar ro‘yxati» bo‘limidan qo‘shing.
+                        {tr(
+                          'O‘quvchilar yo‘q. Yuqoridagi «O‘quvchilar ro‘yxati» bo‘limidan qo‘shing.',
+                          'Учеников нет. Добавьте их в разделе «Список учеников» выше.'
+                        )}
                       </td>
                     </tr>
                   ) : (
@@ -2750,7 +2905,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
                             <button
                               type="button"
                               onClick={() => handleRemoveStudent(r)}
-                              title="O'chirish"
+                              title={tr("O'chirish", 'Удалить')}
                               className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#8a87a6] hover:bg-rose-50 hover:text-rose-600"
                             >
                               <X className="h-3.5 w-3.5" />
@@ -2768,7 +2923,10 @@ export const WorkView: React.FC<WorkViewProps> = ({
           {diagChartSvg && (
             <div className="rounded-2xl border border-[#ecebf3] bg-white p-5 dark:border-[#2b2750] dark:bg-[#18152f]">
               <h4 className="mb-3 text-sm font-bold text-[#16123a] dark:text-[#ecebff]">
-                Diagnostika diagrammasi (PDF ko‘rinishi)
+                {tr(
+                  'Diagnostika diagrammasi (PDF ko‘rinishi)',
+                  'Диаграмма диагностики (вид для PDF)'
+                )}
               </h4>
               <div
                 className="overflow-x-auto rounded-xl border border-[#ecebf3] bg-white p-3"
@@ -2789,7 +2947,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#ecebf3] bg-white px-4 py-2.5 text-sm font-bold text-[#16123a] transition-colors hover:bg-[#f3f2fb] disabled:opacity-40 dark:border-[#2b2750] dark:bg-[#18152f] dark:text-[#ecebff]"
           >
             <ChevronLeft className="h-4 w-4" />
-            Orqaga
+            {tr('Orqaga', 'Назад')}
           </button>
           {step < 4 && (
             <button
@@ -2797,7 +2955,7 @@ export const WorkView: React.FC<WorkViewProps> = ({
               onClick={() => onStepChange(step + 1)}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#4f46e5] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#4338ca]"
             >
-              Keyingi qadam
+              {tr('Keyingi qadam', 'Следующий шаг')}
               <ChevronRight className="h-4 w-4" />
             </button>
           )}

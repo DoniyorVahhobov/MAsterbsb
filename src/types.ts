@@ -13,7 +13,16 @@ export type ViewKey =
   | 'author';
 
 export type ThemeMode = 'auto' | 'light' | 'dark';
+export type Lang = 'uz' | 'ru';
 export type CognitiveLevel = 'B' | 'Q' | 'M';
+
+export interface YandexAdConfig {
+  enabled: boolean;
+  homeBannerId: string;
+  contentBottomId: string;
+  sidebarId: string;
+  showPlaceholders: boolean;
+}
 
 export interface Student {
   id: number;

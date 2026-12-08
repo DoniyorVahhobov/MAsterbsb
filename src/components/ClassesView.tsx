@@ -9,6 +9,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
+import { useI18n } from '../i18n';
 import type { ClassesStore, ModeKey } from '../types';
 import { getClassName, getModeStudentCount, sortClasses } from '../utils/calculations';
 
@@ -27,9 +28,10 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
   onOpenModeForClass,
   onViewHistory,
 }) => {
+  const { lang, tr, tSubject, tQuarter } = useI18n();
   const [query, setQuery] = useState('');
   const sorted = sortClasses(store).filter((rec) =>
-    getClassName(rec.data).toLowerCase().includes(query.trim().toLowerCase())
+    getClassName(rec.data, lang).toLowerCase().includes(query.trim().toLowerCase())
   );
 
   return (
@@ -37,10 +39,13 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-2xl font-extrabold tracking-tight text-[#16123a] dark:text-[#ecebff]">
-            Mening sinflarim
+            {tr('Mening sinflarim', 'Мои классы')}
           </h2>
           <p className="mt-1 text-sm text-[#5d5a78] dark:text-[#bbb8d6]">
-            Har bir sinf o‘z ro‘yxati, BSB, CHSB, Diagnostika va saqlangan ishlar tarixiga ega.
+            {tr(
+              'Har bir sinf o‘z ro‘yxati, BSB, CHSB, Diagnostika va saqlangan ishlar tarixiga ega.',
+              'У каждого класса свой список учеников, отчёты BSB, CHSB, Диагностика и история работ.'
+            )}
           </p>
         </div>
         <button
@@ -49,7 +54,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
           className="inline-flex items-center gap-2 rounded-xl bg-[#4f46e5] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#4338ca]"
         >
           <Plus className="h-4 w-4" />
-          Yangi sinf
+          {tr('Yangi sinf', 'Новый класс')}
         </button>
       </div>
 
@@ -60,7 +65,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Sinfni qidirish: masalan 7-B"
+            placeholder={tr('Sinfni qidirish: masalan 7-B', 'Поиск класса: например 7-B')}
             className="w-full rounded-xl border border-[#ecebf3] bg-white py-2.5 pl-10 pr-4 text-sm font-medium text-[#16123a] outline-none focus:border-[#4f46e5] dark:border-[#2b2750] dark:bg-[#18152f] dark:text-[#ecebff]"
           />
         </div>
@@ -72,9 +77,13 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
           const m = rec.data.modes.bsb;
           const histCount = (rec.data.history || []).length;
           const meta =
-            [m.sub, m.q, histCount ? `Tarix: ${histCount} ta` : '']
+            [
+              m.sub ? tSubject(m.sub) : '',
+              m.q ? tQuarter(m.q) : '',
+              histCount ? tr(`Tarix: ${histCount} ta`, `История: ${histCount}`) : '',
+            ]
               .filter(Boolean)
-              .join(' · ') || 'Fan tanlanmagan';
+              .join(' · ') || tr('Fan tanlanmagan', 'Предмет не выбран');
 
           return (
             <div
@@ -88,11 +97,11 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="text-lg font-extrabold text-[#16123a] dark:text-[#ecebff]">
-                    {getClassName(rec.data)}
+                    {getClassName(rec.data, lang)}
                   </h3>
                   <p className="mt-0.5 text-xs font-medium text-[#8a87a6] dark:text-[#9d9abb]">
                     {meta}
-                    {isOpen ? ' · Joriy sinf' : ''}
+                    {isOpen ? tr(' · Joriy sinf', ' · Текущий класс') : ''}
                   </p>
                 </div>
                 <div
@@ -123,13 +132,17 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
                   <div className="tabular-nums text-base font-extrabold text-[#16123a] dark:text-[#ecebff]">
                     {getModeStudentCount(rec.data, 'dg')}
                   </div>
-                  <div className="text-[11px] font-semibold text-[#8a87a6]">Diag.</div>
+                  <div className="text-[11px] font-semibold text-[#8a87a6]">
+                    {tr('Diag.', 'Диаг.')}
+                  </div>
                 </div>
                 <div>
                   <div className="tabular-nums text-base font-extrabold text-[#4f46e5] dark:text-[#8079ff]">
                     {histCount}
                   </div>
-                  <div className="text-[11px] font-semibold text-[#8a87a6]">Tarix</div>
+                  <div className="text-[11px] font-semibold text-[#8a87a6]">
+                    {tr('Tarix', 'История')}
+                  </div>
                 </div>
               </div>
 
@@ -156,7 +169,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[#ecebf3] px-3 py-1.5 text-xs font-bold text-[#16123a] hover:bg-[#f3f2fb] dark:border-[#2b2750] dark:text-[#ecebff] dark:hover:bg-[#221e40]"
                 >
                   <Activity className="h-3.5 w-3.5" />
-                  Diagnostika
+                  {tr('Diagnostika', 'Диагностика')}
                 </button>
                 <button
                   type="button"
@@ -164,7 +177,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[#ecebf3] px-3 py-1.5 text-xs font-bold text-[#16123a] hover:bg-[#f3f2fb] dark:border-[#2b2750] dark:text-[#ecebff] dark:hover:bg-[#221e40]"
                 >
                   <History className="h-3.5 w-3.5 text-[#4f46e5] dark:text-[#8079ff]" />
-                  Tarix ({histCount})
+                  {tr(`Tarix (${histCount})`, `История (${histCount})`)}
                 </button>
                 {!isOpen && (
                   <button
@@ -189,10 +202,13 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
             <Plus className="h-6 w-6" />
           </div>
           <div className="text-sm font-bold text-[#16123a] dark:text-[#ecebff]">
-            Yangi sinf yaratish
+            {tr('Yangi sinf yaratish', 'Создать новый класс')}
           </div>
           <p className="max-w-[230px] text-xs font-medium text-[#8a87a6] dark:text-[#9d9abb]">
-            Sinf raqami, harfi va o‘quvchilar ro‘yxatini Excel’dan yuklang yoki qo‘lda kiriting
+            {tr(
+              'Sinf raqami, harfi va o‘quvchilar ro‘yxatini Excel’dan yuklang yoki qo‘lda kiriting',
+              'Укажите номер, букву класса и загрузите список учеников из Excel или вручную'
+            )}
           </p>
         </button>
       </div>
